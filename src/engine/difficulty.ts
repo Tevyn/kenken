@@ -53,6 +53,12 @@ export interface DifficultyParams {
   /** Accepted score band: `minScore` inclusive, `maxScore` exclusive. */
   minScore: number;
   maxScore: number;
+  /**
+   * Fewest passes of locked-candidate reasoning (cage confinement, a line
+   * forcing a digit into a cage) the puzzle must need. This is what makes an
+   * expert puzzle *think* harder than a hard one rather than only look bigger.
+   */
+  minDeepRounds: number;
 }
 
 /**
@@ -161,6 +167,18 @@ const CAGE_SIZE_WEIGHTS: Record<Difficulty, number[]> = {
   expert: [0, 0, 2, 4.5, 3.5, 1.5],
 };
 
+/**
+ * Expert puzzles must need the advanced rules — a cage confining a digit to its
+ * row, or a row forcing a digit into a cage — at least this many separate
+ * times. Measured on logic-solvable candidates: at 6x6 and up two passes still
+ * leaves a quarter or more of them eligible, so generation stays fast; below
+ * that the grids are too small to need more than one.
+ */
+function minDeepRoundsFor(size: number, difficulty: Difficulty): number {
+  if (difficulty !== 'expert' || size <= 3) return 0;
+  return size <= 5 ? 1 : 2;
+}
+
 /** Generation parameters for a grid size / tier. Throws for unknown inputs. */
 export function paramsFor(size: number, difficulty: Difficulty): DifficultyParams {
   if (!TIER_ORDER.includes(difficulty)) {
@@ -184,6 +202,7 @@ export function paramsFor(size: number, difficulty: Difficulty): DifficultyParam
     opWeights: OP_WEIGHTS[difficulty],
     minScore,
     maxScore,
+    minDeepRounds: minDeepRoundsFor(size, difficulty),
   };
 }
 
@@ -204,6 +223,10 @@ export interface PuzzleMetrics {
   effort: number;
   /** Fraction of cells the very first propagation pass pinned down. */
   propagationCoverage: number;
+  /** True when logic alone finishes the grid — no guess is ever needed. */
+  logicOnly: boolean;
+  /** Passes of locked-candidate reasoning the logic needed (`SolveStats.deepRounds`). */
+  deepRounds: number;
   /** 0..100. */
   score: number;
 }
@@ -250,6 +273,8 @@ export function scorePuzzle(puzzle: Puzzle, stats: SolveStats): PuzzleMetrics {
     tightOpRatio,
     effort,
     propagationCoverage,
+    logicOnly: stats.solvedByPropagation === cells,
+    deepRounds: stats.deepRounds,
     score,
   };
 }

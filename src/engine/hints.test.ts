@@ -9,6 +9,7 @@ import {
   findNextNumber,
   hintSignature,
   revealHint,
+  solvableByHints,
   visibleSets,
   type Hint,
   type MarkSets,
@@ -226,7 +227,7 @@ const INNIE_TWO_CAGES = tiled(5, [
 /* ------------------------------------------------------------------ */
 
 describe('technique registry', () => {
-  it('enables exactly the Tier 1 ladder from docs/HINTS.md §10', () => {
+  it('enables the Tier 1 ladder plus the promoted Tier 2 techniques', () => {
     expect(ENABLED_TECHNIQUES).toEqual([
       'freebie-cage',
       'last-cell-in-unit',
@@ -236,13 +237,16 @@ describe('technique registry', () => {
       'unit-sum-innie',
       'unit-sum-outie',
       'cage-locks-line',
+      'line-locks-cage',
+      'naked-set',
+      'hidden-set',
     ]);
   });
 
   it('lists the enabled techniques in ascending rank order', () => {
     const ranks = ENABLED_TECHNIQUES.map((id) => TECHNIQUE_RANK[id]);
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
-    expect(ranks).toEqual([10, 20, 30, 40, 50, 60, 70, 80]);
+    expect(ranks).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 100, 110, 120]);
   });
 
   it('has a rank for every technique the spec names, including deferred ones', () => {
@@ -252,8 +256,8 @@ describe('technique registry', () => {
   });
 
   it('has no detector wired up for a deferred technique', () => {
-    expect(detectorFor('naked-set')).toBeUndefined();
     expect(detectorFor('unit-sum-bound')).toBeUndefined();
+    expect(detectorFor('x-wing')).toBeUndefined();
   });
 });
 
@@ -621,18 +625,20 @@ describe('findHint: degenerate cases', () => {
       kind: 'solved',
       text: 'The grid is complete',
       secondary: 'Solved',
+      explain: '',
     });
   });
 
   it('points at a wrong digit before trying to deduce anything', () => {
     const values = withValues(4, { 5: 1 }); // solution says 4
     const result = findHint(DOC_PUZZLE, values, noMarks(4));
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       kind: 'mistake',
       cells: [5],
       text: "This cell doesn't fit",
       secondary: 'Check this cell',
     });
+    expect(result.kind === 'mistake' && result.explain).toMatch(/^Erase it/);
   });
 
   it('reports every wrong cell, and counts them', () => {
@@ -648,7 +654,7 @@ describe('findHint: degenerate cases', () => {
     const result = findHint(DOC_PUZZLE, withValues(4, { 5: 1 }), noMarks(4), {
       revealMistakeCell: false,
     });
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       kind: 'mistake',
       cells: [5],
       text: "Something on the board doesn't fit",
@@ -658,11 +664,13 @@ describe('findHint: degenerate cases', () => {
 
   it('admits when the ladder runs out', () => {
     const result = findHint(NARROWED_CAGE, empty(4), noMarks(4), { maxRank: 20 });
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       kind: 'stuck',
       text: "I can't find a next step here",
       secondary: 'No forced step',
     });
+    // The way out is named, since a stuck ladder is never a dead end.
+    expect(result.kind === 'stuck' && result.explain).toMatch(/Number/);
   });
 });
 
@@ -786,26 +794,51 @@ describe('checkCorrectness', () => {
 /* The book / visible split (§2)                                        */
 /* ------------------------------------------------------------------ */
 
-describe('marks influence novelty, never conclusions', () => {
-  it('reaches the same placement however wrong the pencil marks are', () => {
+describe('marks: trusted when right, reported when wrong', () => {
+  it('reports notes that leave out the answer instead of reasoning from them', () => {
     // Marks that exclude the true digit everywhere. A hint engine that reasoned
-    // from marks would either fall silent or say something false.
+    // from them would either fall silent or say something false.
     const puzzle = generatePuzzle({ size: 5, difficulty: 'medium', seed: 'marks-lie' });
-    const values = empty(5);
-    const honest = noMarks(5);
     const lying = noMarks(5).map((_, cell) => [(puzzle.solution[cell] % 5) + 1]);
+    const result = findHint(puzzle, empty(5), lying, { near: null });
+    expect(result.kind).toBe('mistake');
+    if (result.kind !== 'mistake') return;
+    expect(result.cells).toHaveLength(25);
+    expect(result.secondary).toBe('Check your notes');
+    expect(result.text).toBe('The notes in these 25 cells leave out the answer');
+  });
 
-    const a = findHint(puzzle, values, honest, { near: null });
-    const b = findHint(puzzle, values, lying, { near: null });
-    expect(a.kind).toBe('hint');
-    expect(b.kind).toBe('hint');
-    if (a.kind !== 'hint' || b.kind !== 'hint') return;
-    for (const hint of [a.hint, b.hint]) {
-      if (hint.apply.kind !== 'place') continue;
-      for (const { cell, value } of hint.apply.cells) {
-        expect(value).toBe(puzzle.solution[cell]);
-      }
-    }
+  it('names a single cell whose notes leave out its answer', () => {
+    const marks = noMarks(4);
+    marks[0] = [3, 4]; // DOC_PUZZLE's cell 0 is a 1
+    const result = findHint(DOC_PUZZLE, empty(4), marks, { near: null });
+    expect(result).toMatchObject({
+      kind: 'mistake',
+      cells: [0],
+      text: 'The notes here leave out the answer',
+    });
+  });
+
+  it('builds on notes that are right', () => {
+    // A cell whose correct notes are down to one digit is a naked single the
+    // bare board does not show yet — the ladder may use the player's own work.
+    const puzzle = generatePuzzle({ size: 6, difficulty: 'hard', seed: 'notes-count' });
+    const open = detectContext(puzzle, empty(6), noMarks(6)).book;
+    const cell = open.findIndex((mask) => (mask & (mask - 1)) !== 0);
+    expect(cell).toBeGreaterThanOrEqual(0);
+    const marks = noMarks(6);
+    marks[cell] = [puzzle.solution[cell]];
+    const focusOf = (hints: Hint[]) => hints.map((h) => h.highlight.focus[0]);
+    expect(focusOf(detect('naked-single', puzzle))).not.toContain(cell);
+    expect(focusOf(detect('naked-single', puzzle, empty(6), marks))).toContain(cell);
+  });
+
+  it('still finds a number when the notes are wrong', () => {
+    const puzzle = generatePuzzle({ size: 5, difficulty: 'medium', seed: 'marks-lie' });
+    const lying = noMarks(5).map((_, cell) => [(puzzle.solution[cell] % 5) + 1]);
+    const next = findNextNumber(puzzle, empty(5), lying, { near: null });
+    expect(next).not.toBeNull();
+    if (next) expect(next.value).toBe(puzzle.solution[next.cell]);
   });
 
   it('never crosses off the digit that actually belongs in a cell', () => {
@@ -955,5 +988,134 @@ describe('progress: applying hints drives the grid to the solution', () => {
     // Not a tight bound — `stuck` is honest, not a bug (§8.3). It is here so a
     // regression that made the ladder stop working would be visible.
     expect(outcomes.solved).toBeGreaterThan(outcomes.stuck * 4);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* The whole ladder, walked                                             */
+/* ------------------------------------------------------------------ */
+
+describe('walking the ladder to the end', () => {
+  /**
+   * Press Tip and do what it says until the grid is finished, the way the
+   * app's APPLY_HINT would, and hand every hint to `visit`.
+   */
+  function walk(puzzle: Puzzle, visit: (hint: Hint) => void): boolean {
+    const size = puzzle.size;
+    const values = empty(size);
+    const marks = noMarks(size);
+    for (let step = 0; step < size * size * (size + 2); step++) {
+      const result = findHint(puzzle, values, marks);
+      if (result.kind === 'solved') return true;
+      if (result.kind !== 'hint') return false;
+      visit(result.hint);
+      const { apply } = result.hint;
+      if (apply.kind === 'place') {
+        for (const { cell, value } of apply.cells) {
+          values[cell] = value;
+          marks[cell] = [];
+          for (let i = 0; i < size * size; i++) {
+            const peer = ((i / size) | 0) === ((cell / size) | 0) || i % size === cell % size;
+            if (peer) marks[i] = marks[i].filter((d) => d !== value);
+          }
+        }
+      } else {
+        const visible = visibleSets(puzzle, values, marks);
+        for (const { cell, digits } of apply.cells) {
+          const base = marks[cell].length > 0 ? marks[cell] : visible[cell];
+          marks[cell] = base.filter((d) => !digits.includes(d));
+        }
+      }
+    }
+    return false;
+  }
+
+  const SAMPLE: Array<[number, Difficulty]> = [
+    [6, 'hard'],
+    [6, 'expert'],
+    [7, 'expert'],
+    [8, 'expert'],
+    [9, 'hard'],
+    [9, 'expert'],
+  ];
+
+  it('never says anything false, and always explains itself', () => {
+    const seen = new Set<TechniqueId>();
+    for (const [size, difficulty] of SAMPLE) {
+      for (let i = 0; i < 4; i++) {
+        const puzzle = generatePuzzle({ size, difficulty, seed: `walk-${i}` });
+        const finished = walk(puzzle, (hint) => {
+          seen.add(hint.technique);
+          expect(hint.explain.length).toBeGreaterThan(20);
+          if (hint.apply.kind === 'place') {
+            for (const { cell, value } of hint.apply.cells) {
+              expect(value).toBe(puzzle.solution[cell]);
+            }
+          } else {
+            for (const { cell, digits } of hint.apply.cells) {
+              expect(digits).not.toContain(puzzle.solution[cell]);
+            }
+          }
+        });
+        expect(finished).toBe(true);
+      }
+    }
+    // The two advanced techniques that matter most on big expert grids both
+    // turn up in this sample, so their wording and soundness are exercised.
+    expect(seen).toContain('cage-locks-line');
+    expect(seen).toContain('line-locks-cage');
+  });
+
+  it('agrees with solvableByHints', () => {
+    const puzzle = generatePuzzle({ size: 7, difficulty: 'expert', seed: 'agree' });
+    expect(solvableByHints(puzzle)).toBe(walk(puzzle, () => {}));
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* The promoted Tier 2 detectors, on hand-made boards                   */
+/* ------------------------------------------------------------------ */
+
+describe('detector: naked-set', () => {
+  it('clears a naked pair out of the rest of its row', () => {
+    // Hand-set candidates on an open board: row 1's first two cells can only
+    // be 2 or 5, so nothing else in row 1 can be either.
+    const puzzle = generatePuzzle({ size: 5, difficulty: 'hard', seed: 'naked-pair' });
+    const ctx = detectContext(puzzle, empty(5), noMarks(5));
+    const full = (1 << 5) - 1;
+    for (let cell = 0; cell < 5; cell++) ctx.book[cell] = full;
+    ctx.book[0] = (1 << 1) | (1 << 4);
+    ctx.book[1] = (1 << 1) | (1 << 4);
+    const naked = detectorFor('naked-set');
+    const rowPair = naked?.(ctx).find(
+      (h) => h.highlight.rows[0] === 0 && h.highlight.support.join() === '0,1',
+    );
+    expect(rowPair).toBeDefined();
+    if (!rowPair || rowPair.apply.kind !== 'eliminate') return;
+    expect(rowPair.secondary).toBe('Naked pair');
+    expect(rowPair.apply.cells.map((e) => e.cell)).toEqual([2, 3, 4]);
+    for (const { digits } of rowPair.apply.cells) expect(digits).toEqual([2, 5]);
+    expect(rowPair.text).toBe('2 and 5 cannot go anywhere else in row 1');
+    expect(rowPair.explain).toMatch(/2 and 5/);
+  });
+});
+
+describe('detector: hidden-set', () => {
+  it('is sound wherever it fires on a real puzzle', () => {
+    let fired = 0;
+    for (let i = 0; i < 6; i++) {
+      const puzzle = generatePuzzle({ size: 7, difficulty: 'hard', seed: `hidden-${i}` });
+      const values = empty(7);
+      for (let cell = 0; cell < 49; cell += 5) values[cell] = puzzle.solution[cell];
+      for (const hint of detect('hidden-set', puzzle, values)) {
+        fired++;
+        expect(hint.secondary).toMatch(/^Hidden (pair|triple|quad)$/);
+        if (hint.apply.kind !== 'eliminate') continue;
+        for (const { cell, digits } of hint.apply.cells) {
+          expect(digits).not.toContain(puzzle.solution[cell]);
+        }
+      }
+    }
+    expect(fired).toBeGreaterThan(0);
   });
 });

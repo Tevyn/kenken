@@ -18,6 +18,16 @@
  * expert forbid single-cell cages outright, so the usual "peel off a freebie"
  * split would break a hard invariant. Re-rolling and re-partitioning converge
  * quickly enough that it is not needed.
+ *
+ * **No guessing.** A puzzle is only accepted when logic alone finishes it —
+ * the solver's propagation, with no trial-and-error branch. Before this rule a
+ * large expert puzzle usually needed a guess (on 9x9, about three in four did),
+ * which is exactly the kind of puzzle that frustrates people and leaves the
+ * hint ladder with nothing to say. Candidates that need a guess are rejected
+ * after one propagation pass, without the search that used to verify them, so
+ * the rule also makes generation cheaper. Only the last insurance round lets a
+ * guess-needing puzzle through, so a pathological seed degrades rather than
+ * fails.
  */
 
 import type { Cage, GenerateOptions, Puzzle } from './types';
@@ -29,6 +39,7 @@ import { assignCageOps, legalOps, partitionCages } from './cages';
 import type { DifficultyParams, PuzzleMetrics } from './difficulty';
 import { paramsFor, scorePuzzle } from './difficulty';
 import { solve } from './solver';
+import { solvableByHints } from './hints';
 
 /** Tunables for the retry pipeline. All budgets are iteration counts, never clocks. */
 export interface GeneratorBudget {
@@ -73,8 +84,13 @@ export const DEFAULT_BUDGET: GeneratorBudget = {
 export interface GenerationResult {
   puzzle: Puzzle;
   metrics: PuzzleMetrics;
-  /** True when the puzzle landed inside its tier's score band. */
+  /** True when the puzzle met everything its tier asks for (see `consider`). */
   inBand: boolean;
+  /**
+   * Whether Tip, followed step by step, finishes the puzzle. Only checked for
+   * candidates that meet everything else, so `undefined` means "not checked".
+   */
+  hintSolvable?: boolean;
   /** Uniqueness solves performed. Useful for perf tests. */
   solveCalls: number;
 }
@@ -109,6 +125,7 @@ export function generateWithMetrics(
   const consider = (
     cages: Cage[],
     solution: number[],
+    allowGuess: boolean,
   ): { unique: boolean; result?: GenerationResult; diff?: number[] } => {
     const puzzle: Puzzle = { size, difficulty, cages, solution: solution.slice(), seed };
     solveCalls++;
@@ -116,8 +133,9 @@ export function generateWithMetrics(
       limit: 2,
       nodeLimit: budget.solveNodeLimit,
       maxCombosPerCage: budget.maxCombosPerCage,
+      guess: allowGuess,
     });
-    if (res.aborted || res.stats.totalCombos > budget.maxTotalCombos) {
+    if (res.aborted || res.needsGuess || res.stats.totalCombos > budget.maxTotalCombos) {
       return { unique: false };
     }
     if (res.solutions.length !== 1) {
@@ -127,19 +145,31 @@ export function generateWithMetrics(
     }
     // Score against the effort needed to *find* the solution, not the effort
     // spent proving there is no second one — the latter explores the whole
-    // tree and says more about the search order than about the puzzle.
-    const solveOnly = solve(puzzle, { limit: 1, nodeLimit: budget.solveNodeLimit });
-    const metrics = scorePuzzle(puzzle, solveOnly.stats);
-    const inBand = metrics.score >= params.minScore && metrics.score < params.maxScore;
-    return { unique: true, result: { puzzle, metrics, inBand, solveCalls } };
+    // tree and says more about the search order than about the puzzle. When
+    // propagation alone finished the grid the two are the same solve.
+    const stats =
+      res.stats.guesses === 0
+        ? res.stats
+        : solve(puzzle, { limit: 1, nodeLimit: budget.solveNodeLimit }).stats;
+    const metrics = scorePuzzle(puzzle, stats);
+    const fits =
+      metrics.logicOnly &&
+      metrics.deepRounds >= params.minDeepRounds &&
+      metrics.score >= params.minScore &&
+      metrics.score < params.maxScore;
+    // Last, because it is the dearest check: play the puzzle through Tip. The
+    // solver's propagation and the hint ladder are nearly the same logic, but
+    // not quite — the solver can carry a cage's narrowed options silently where
+    // a hint has to show them on the board — so the odd expert puzzle would
+    // otherwise leave Tip with nothing to say part-way through.
+    const hintSolvable = fits ? solvableByHints(puzzle) : undefined;
+    const inBand = fits && hintSolvable === true;
+    return { unique: true, result: { puzzle, metrics, inBand, hintSolvable, solveCalls } };
   };
 
   const keep = (candidate: GenerationResult): void => {
     const current: GenerationResult | null = best;
-    if (
-      current === null ||
-      bandDistance(candidate.metrics.score, params) < bandDistance(current.metrics.score, params)
-    ) {
+    if (current === null || fitDistance(candidate, params) < fitDistance(current, params)) {
       best = candidate;
     }
   };
@@ -152,6 +182,7 @@ export function generateWithMetrics(
   for (let round = 0; round < 3; round++) {
     if (best !== null) break;
     const callCap = budget.maxSolveCalls * (round + 1);
+    const allowGuess = round === 2;
 
     outer: for (let latinAttempt = 0; latinAttempt < budget.latinAttempts; latinAttempt++) {
       const solution = generateLatinSquare(size, rng);
@@ -163,7 +194,7 @@ export function generateWithMetrics(
           if (solveCalls >= callCap) break outer;
 
           let cages = assignCageOps(partition, solution, rng, params);
-          let outcome = consider(cages, solution);
+          let outcome = consider(cages, solution, allowGuess);
 
           // Local repair: re-roll only the cages covering the disputed cells.
           // Worth a solve only when the ambiguity really is local — when the two
@@ -176,7 +207,7 @@ export function generateWithMetrics(
             const next = rerollCages(cages, outcome.diff, solution, rng, params);
             if (!next) break;
             cages = next;
-            outcome = consider(cages, solution);
+            outcome = consider(cages, solution, allowGuess);
           }
 
           if (outcome.unique && outcome.result) {
@@ -204,6 +235,20 @@ function bandDistance(score: number, params: DifficultyParams): number {
   if (score < params.minScore) return params.minScore - score;
   if (score >= params.maxScore) return score - params.maxScore + 1;
   return 0;
+}
+
+/**
+ * How far a unique puzzle is from what its tier asked for, for choosing the
+ * least-bad fallback when nothing in budget fits. Needing a guess outweighs any
+ * score miss, and each missing pass of advanced reasoning costs about as much
+ * as a tier's width in score.
+ */
+function fitDistance(result: GenerationResult, params: DifficultyParams): number {
+  const { metrics } = result;
+  const guessPenalty = metrics.logicOnly ? 0 : 1000;
+  const hintPenalty = result.hintSolvable === false ? 100 : 0;
+  const deepPenalty = Math.max(0, params.minDeepRounds - metrics.deepRounds) * 12;
+  return guessPenalty + hintPenalty + deepPenalty + bandDistance(metrics.score, params);
 }
 
 /** Cells where two solution grids disagree. */

@@ -21,10 +21,12 @@
  *    engine wants to *report* those as techniques rather than silently fold
  *    them into the baseline. See `docs/HINTS.md` §2.
  *
- * Everything here is sound with respect to the player's entries alone: pencil
- * marks are never an input. A conclusion drawn from a player's (possibly wrong)
- * marks would be a false hint, which is the one unforgivable bug in a hint
- * system.
+ * Everything here is sound. Pencil marks only ever reach it through
+ * `restrict`, and the hint engine passes a cell's marks there only once it has
+ * checked them against the answer key: a note list that still holds its cell's
+ * answer has only struck digits that really are wrong, so each strike is a fact.
+ * A conclusion drawn from wrong marks would be a false hint, which is the one
+ * unforgivable bug in a hint system.
  */
 
 import type { Cage, CellIndex, Grid, Puzzle } from './types';
@@ -173,13 +175,20 @@ function buildCageInfos(puzzle: Puzzle): CageInfo[] {
  * Seed candidates from `values` and run rules (A)+(B) to a fixpoint.
  *
  * A filled cell starts as its single digit; an empty cell starts as every
- * digit. `values` entries outside `1..size` are treated as empty, so a
- * malformed grid degrades to "less is known" rather than to a crash.
+ * digit, narrowed by `restrict[cell]` when one is given (a non-zero bitmask of
+ * digits already known to be the only ones left there). `values` entries
+ * outside `1..size` are treated as empty, so a malformed grid degrades to "less
+ * is known" rather than to a crash.
+ *
+ * `restrict` must be sound — the caller vouches that every digit it leaves out
+ * really is impossible. The hint engine builds it from pencil marks it has
+ * checked against the solution.
  */
 export function buildCandidateState(
   puzzle: Puzzle,
   values: Grid,
   comboCap: number = DEFAULT_HINT_COMBO_CAP,
+  restrict?: ArrayLike<number>,
 ): CandidateState {
   const size = puzzle.size;
   const cellCount = size * size;
@@ -196,8 +205,17 @@ export function buildCandidateState(
   const cands = new Int32Array(cellCount).fill(full);
   for (let i = 0; i < cellCount; i++) {
     const value = values[i];
-    if (value === null || value === undefined) continue;
-    if (!Number.isInteger(value) || value < 1 || value > size) continue;
+    if (
+      value === null ||
+      value === undefined ||
+      !Number.isInteger(value) ||
+      value < 1 ||
+      value > size
+    ) {
+      const known = restrict ? restrict[i] & full : 0;
+      if (known !== 0) cands[i] = known;
+      continue;
+    }
     cands[i] = bit(value);
   }
 

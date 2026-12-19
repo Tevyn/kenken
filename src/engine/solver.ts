@@ -41,6 +41,13 @@ export interface SolveStats {
   combosAfterPropagation: number;
   /** Cells solved by the initial propagation pass alone (no guessing). */
   solvedByPropagation: number;
+  /**
+   * Passes of the expensive locked-candidate rules (D1/D2) that made progress
+   * during the initial propagation, before any guess. Zero means the cheap
+   * rules alone crack the puzzle; each extra pass is another point where a
+   * solver had to see how a cage and a line constrain each other.
+   */
+  deepRounds: number;
 }
 
 export interface SolveOptions {
@@ -50,6 +57,13 @@ export interface SolveOptions {
   maxCombosPerCage?: number;
   /** Give up after this many branches. */
   nodeLimit?: number;
+  /**
+   * Set false to refuse to guess: when propagation alone cannot finish the
+   * grid the solve stops there and reports `needsGuess`, without searching.
+   * The generator uses this to reject puzzles a person could only finish by
+   * trial and error — cheaply, since no search is ever run for them.
+   */
+  guess?: boolean;
 }
 
 export interface SolveResult {
@@ -59,6 +73,8 @@ export interface SolveResult {
   aborted: boolean;
   /** The cage constraints are provably unsatisfiable. */
   infeasible: boolean;
+  /** `guess: false` was asked for and propagation alone could not finish the grid. */
+  needsGuess?: boolean;
 }
 
 export const DEFAULT_MAX_COMBOS_PER_CAGE = 120_000;
@@ -109,6 +125,7 @@ function emptyStats(): SolveStats {
     totalCombos: 0,
     combosAfterPropagation: 0,
     solvedByPropagation: 0,
+    deepRounds: 0,
   };
 }
 
@@ -278,8 +295,12 @@ function popcount(mask: number): number {
 /** -1 = contradiction, 0 = no change, 1 = something changed. */
 type RuleOutcome = -1 | 0 | 1;
 
-/** Propagate to a fixpoint. Returns false on contradiction. */
-function propagate(ctx: Context, st: State): boolean {
+/**
+ * Propagate to a fixpoint. Returns false on contradiction. `atRoot` marks the
+ * one pass made before any guess, whose deep-rule usage `stats.deepRounds`
+ * records.
+ */
+function propagate(ctx: Context, st: State, atRoot = false): boolean {
   const { size, cellCount, cages, units, cageOfCell, stats } = ctx;
   const cands = st.cands;
 
@@ -503,6 +524,7 @@ function propagate(ctx: Context, st: State): boolean {
     const deepResult = deep();
     if (deepResult === -1) return false;
     if (deepResult === 0) break;
+    if (atRoot) stats.deepRounds++;
   }
 
   return true;
@@ -603,7 +625,7 @@ export function solve(puzzle: Puzzle, options: SolveOptions = {}): SolveResult {
   // One propagation pass up front so the stats describe the puzzle's
   // "logic only" difficulty before any guessing happens.
   const root = cloneState(state);
-  const feasible = propagate(ctx, root);
+  const feasible = propagate(ctx, root, true);
   if (!feasible) {
     return { solutions: [], stats: ctx.stats, aborted: false, infeasible: true };
   }
@@ -614,6 +636,10 @@ export function solve(puzzle: Puzzle, options: SolveOptions = {}): SolveResult {
   }
   ctx.stats.solvedByPropagation = solvedCells;
   ctx.stats.combosAfterPropagation = root.combos.reduce((acc, l) => acc + l.length, 0);
+
+  if (options.guess === false && solvedCells < ctx.cellCount) {
+    return { solutions: [], stats: ctx.stats, aborted: false, infeasible: false, needsGuess: true };
+  }
 
   const out: number[][] = [];
   search(ctx, root, limit, out, 0, true);

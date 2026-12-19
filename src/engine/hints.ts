@@ -8,19 +8,26 @@
  *
  * Two rules govern everything here:
  *
- *  - **Soundness.** Conclusions come only from the puzzle and the player's
- *    filled `values`, via the rules-(A)+(B) fixpoint in `candidates.ts`. Pencil
- *    marks are never an input to a deduction; a player's marks may be wrong,
- *    and reasoning from them would produce a hint that is simply false.
+ *  - **Soundness.** Conclusions come only from the puzzle, the player's filled
+ *    `values`, and those pencil marks that are provably right, via the
+ *    rules-(A)+(B) fixpoint in `candidates.ts`. A note list that still holds its
+ *    cell's answer has only struck digits that really are wrong, so each strike
+ *    is a fact the ladder may build on — exactly as a person builds on their own
+ *    pencil work. A list that has struck the answer is never trusted (it is
+ *    reported instead, §8.2); reasoning from it would produce a false hint.
  *  - **Novelty.** Pencil marks *are* used to decide whether a sound conclusion
  *    is worth showing. A placement is offered only for an empty cell; an
  *    elimination only when it removes a digit the player can currently see.
  *    This is what stops candidate-narrowing hints repeating forever: apply one
  *    and the marks it writes make it stop firing.
  *
- * `puzzle.solution` is read in exactly three places, none of them deductive:
- * mistake detection (§8.2), the `reveal` escape hatch (§8.3), and
- * `checkCorrectness`.
+ * `puzzle.solution` is read in exactly four places, none of them deductive:
+ * mistake detection (§8.2), vetting pencil marks before they are trusted, the
+ * `reveal` escape hatch (§8.3), and `checkCorrectness`.
+ *
+ * Every hint also carries `explain`: one or two plain sentences on *why* the
+ * step holds, worded for this board — the clue, the row, the arithmetic — so
+ * Tip teaches the strategy rather than only announcing its result.
  */
 
 import {
@@ -39,8 +46,16 @@ import {
   type MarkSets,
 } from './candidates';
 import { enumerateCageCombos } from './solver';
-import { findInnies, findOuties } from './unitSums';
-import { colOf, rowOf, type CellIndex, type Grid, type Puzzle } from './types';
+import { findInnies, findOuties, unitTotal } from './unitSums';
+import {
+  cageLabel,
+  colOf,
+  rowOf,
+  type Cage,
+  type CellIndex,
+  type Grid,
+  type Puzzle,
+} from './types';
 
 export type { MarkSets } from './candidates';
 export { cageSumSet, candidateSets, visibleSets } from './candidates';
@@ -109,10 +124,16 @@ export type HintApply =
 export interface Hint {
   technique: TechniqueId;
   rank: number;
-  /** Player-facing, jargon-free. */
+  /** Player-facing, jargon-free: what to conclude. */
   text: string;
   /** The technique's proper name, e.g. "Hidden single". */
   secondary: string;
+  /**
+   * Why the conclusion holds, in one or two plain sentences worded for this
+   * board — the strategy behind the step, so the player can spot it alone
+   * next time.
+   */
+  explain: string;
   highlight: HintHighlight;
   apply: HintApply;
   /** Stable identity for the `recent` ring buffer. See §6.3. */
@@ -121,9 +142,9 @@ export interface Hint {
 
 export type HintResult =
   | { kind: 'hint'; hint: Hint }
-  | { kind: 'mistake'; cells: CellIndex[]; text: string; secondary: string }
-  | { kind: 'stuck'; text: string; secondary: string }
-  | { kind: 'solved'; text: string; secondary: string };
+  | { kind: 'mistake'; cells: CellIndex[]; text: string; secondary: string; explain: string }
+  | { kind: 'stuck'; text: string; secondary: string; explain: string }
+  | { kind: 'solved'; text: string; secondary: string; explain: string };
 
 export interface HintOptions {
   /** Bias selection toward this cell; normally `state.selected`. */
@@ -150,6 +171,8 @@ export interface DetectContext {
   visible: Int32Array;
   /** Surviving combinations per cage, post-fixpoint. */
   combos: number[][][];
+  /** True when some of `book` came from the player's (vetted) pencil marks. */
+  usedMarks: boolean;
   /** cell -> index into `puzzle.cages`. */
   cageOfCell: Int32Array;
   /** unit key -> member cells; rows are `0..size-1`, cols are `size..2*size-1`. */
@@ -164,9 +187,55 @@ export interface DetectContext {
 
 export type Detector = (ctx: DetectContext) => Hint[];
 
+/** Whether `puzzle.solution` is a full grid the notes can be checked against. */
+const hasAnswerKey = (puzzle: Puzzle): boolean =>
+  Array.isArray(puzzle.solution) && puzzle.solution.length === puzzle.size * puzzle.size;
+
+/**
+ * Empty cells whose pencil marks leave out the cell's answer. Those notes can
+ * never be trusted, and a player working from them is stuck however good the
+ * ladder is, so `findHint` reports them before it reasons about anything.
+ */
+export function wrongNoteCells(puzzle: Puzzle, values: Grid, marks: MarkSets): CellIndex[] {
+  const out: CellIndex[] = [];
+  if (!hasAnswerKey(puzzle)) return out;
+  for (let cell = 0; cell < puzzle.size * puzzle.size; cell++) {
+    if (values[cell] !== null && values[cell] !== undefined) continue;
+    const cellMarks = marks[cell];
+    if (!cellMarks || cellMarks.length === 0) continue;
+    if (!cellMarks.includes(puzzle.solution[cell])) out.push(cell);
+  }
+  return out;
+}
+
+/**
+ * Per-cell restriction masks from the pencil marks that are provably right: an
+ * empty cell's note list counts only while it still holds that cell's answer,
+ * because then every digit it leaves out really is impossible. Zero means "no
+ * restriction". This is how the ladder builds on eliminations — the player's,
+ * and the ones Tip itself wrote — instead of rediscovering only placements.
+ */
+function trustedMarks(puzzle: Puzzle, values: Grid, marks: MarkSets): Int32Array | undefined {
+  const cellCount = puzzle.size * puzzle.size;
+  // With no answer key there is nothing to vet the notes against, so none of
+  // them is trusted — the ladder then reasons from the filled digits alone.
+  if (!hasAnswerKey(puzzle)) return undefined;
+  let out: Int32Array | undefined;
+  for (let cell = 0; cell < cellCount; cell++) {
+    if (values[cell] !== null && values[cell] !== undefined) continue;
+    const cellMarks = marks[cell];
+    if (!cellMarks || cellMarks.length === 0) continue;
+    if (!cellMarks.includes(puzzle.solution[cell])) continue;
+    out ??= new Int32Array(cellCount);
+    out[cell] = digitsToMask(cellMarks);
+  }
+  return out;
+}
+
 /** Build a detector context. Exported so each detector can be tested alone. */
 export function detectContext(puzzle: Puzzle, values: Grid, marks: MarkSets): DetectContext {
-  const state = buildCandidateState(puzzle, values);
+  const restrict = trustedMarks(puzzle, values, marks);
+  const state = buildCandidateState(puzzle, values, undefined, restrict);
   return {
     puzzle,
     size: state.size,
@@ -174,6 +243,7 @@ export function detectContext(puzzle: Puzzle, values: Grid, marks: MarkSets): De
     book: state.cands,
     visible: visibleMasks(puzzle, values, marks),
     combos: state.combos,
+    usedMarks: restrict !== undefined,
     cageOfCell: state.cageOfCell,
     units: state.units,
     state,
@@ -225,6 +295,59 @@ const placedHere = (digit: number): string => `This cell has to be ${digit}`;
 /** `"3 and 5 cannot go here"` — the plain elimination. */
 const ruledOutHere = (digits: readonly number[]): string => `${digitList(digits)} cannot go here`;
 
+/*
+ * `explain` wording. Unlike `text`, this is where the reasoning lives: it names
+ * the clue, the line and the arithmetic, because the point of Tip is that the
+ * player could have found this step alone and will next time.
+ */
+
+const NUMBER_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+];
+const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+
+/** `"add up to 12"`, `"multiply to 24"`, `"differ by 3"`, `"divide to give 2"`. */
+function clueVerb(cage: Cage): string {
+  switch (cage.op) {
+    case '+':
+      return `add up to ${cage.target}`;
+    case '*':
+      return `multiply to ${cage.target}`;
+    case '-':
+      return `differ by ${cage.target}`;
+    case '/':
+      return `divide to give ${cage.target}`;
+    case '=':
+      return `equal ${cage.target}`;
+  }
+}
+
+/** `"the 12+ cage"`. */
+const theCage = (cage: Cage): string => `the ${cageLabel(cage)} cage`;
+
+/** Distinct digit multisets a combination list uses, each sorted ascending. */
+function multisetsOf(list: readonly (readonly number[])[]): number[][] {
+  const seen = new Map<string, number[]>();
+  for (const combo of list) {
+    const sorted = [...combo].sort((a, b) => a - b);
+    seen.set(sorted.join(','), sorted);
+  }
+  return [...seen.values()];
+}
+
+/** The line other than `key`'s own kind: a row's cells meet columns, and vice versa. */
+const crossKind = (key: number, size: number): 'row' | 'column' =>
+  isRowKey(key, size) ? 'column' : 'row';
+
 /* ------------------------------------------------------------------ */
 /* Hint construction                                                    */
 /* ------------------------------------------------------------------ */
@@ -266,6 +389,7 @@ function makeHint(
   technique: TechniqueId,
   text: string,
   secondary: string,
+  explain: string,
   highlight: HintHighlight,
   apply: HintApply,
 ): Hint {
@@ -276,10 +400,41 @@ function makeHint(
     rank: TECHNIQUE_RANK[technique],
     text,
     secondary,
+    explain,
     highlight,
     apply,
     signature: hintSignature(technique, highlight.focus, digits),
   };
+}
+
+/**
+ * Why a cage is down to one set of digits, as a sentence. Says whether the
+ * arithmetic alone decides it ("two cells that divide to give 3 can only be 1
+ * and 3") or the board had to help ("could be 2 and 6 or 3 and 4, but only 3
+ * and 4 still fit"), and whether that set has only one arrangement anyway.
+ */
+function cageCombinationWhy(
+  ctx: DetectContext,
+  cage: Cage,
+  multiset: readonly number[],
+): { why: string; arrangedByCage: boolean } {
+  const raw = enumerateCageCombos(cage, ctx.size) ?? [];
+  const rawSets = multisetsOf(raw);
+  const key = multiset.join(',');
+  const arrangements = raw.filter((combo) => [...combo].sort((a, b) => a - b).join(',') === key);
+  const lead = `${capitalize(numberWord(cage.cells.length))} cells that ${clueVerb(cage)}`;
+  const why =
+    rawSets.length <= 1
+      ? `${lead}, using digits 1 to ${ctx.size}, can only be ${digitList(multiset)}.`
+      : `${lead} could be ${
+          rawSets.length <= 3
+            ? joinList(
+                rawSets.map((set) => digitList(set)),
+                'or',
+              )
+            : 'any of several sets of digits'
+        } — but only ${digitList(multiset)} still fit with the rest of the board.`;
+  return { why, arrangedByCage: arrangements.length === 1 };
 }
 
 /* ------------------------------------------------------------------ */
@@ -301,10 +456,14 @@ const detectFreebieCage: Detector = (ctx) => {
     highlight.focus = [cell];
     highlight.cages = [info.cage.id];
     out.push(
-      makeHint('freebie-cage', placedHere(digit), 'Given cell', highlight, {
-        kind: 'place',
-        cells: [{ cell, value: digit }],
-      }),
+      makeHint(
+        'freebie-cage',
+        placedHere(digit),
+        'Given cell',
+        `A cage with only one cell gives its answer away: the clue is the digit. Filling these in first is the easiest way into any puzzle.`,
+        highlight,
+        { kind: 'place', cells: [{ cell, value: digit }] },
+      ),
     );
   }
   return out;
@@ -340,6 +499,7 @@ const detectLastCellInUnit: Detector = (ctx) => {
         'last-cell-in-unit',
         `Only ${digit} can go here in ${unitName(key, ctx.size)}`,
         `Last cell in a ${kind}`,
+        `Every row and column holds each digit from 1 to ${ctx.size} exactly once. ${capitalize(unitName(key, ctx.size))} already has every digit except ${digit}.`,
         highlight,
         { kind: 'place', cells: [{ cell, value: digit }] },
       ),
@@ -365,6 +525,7 @@ const detectSingleCageCombination: Detector = (ctx) => {
     const multisets = new Set(list.map((combo) => [...combo].sort((a, b) => a - b).join(',')));
     if (multisets.size !== 1) continue;
     const multiset = [...list[0]].sort((a, b) => a - b);
+    const { why, arrangedByCage } = cageCombinationWhy(ctx, info.cage, multiset);
 
     if (list.length === 1) {
       const combo = list[0];
@@ -384,6 +545,9 @@ const detectSingleCageCombination: Detector = (ctx) => {
           'single-cage-combination',
           `This cage has to be ${digitList(inOrder.map((e) => e.value))}`,
           'Cage combination',
+          arrangedByCage
+            ? `${why} There is only one way to arrange them without repeating a digit in a row or column.`
+            : `${why} Only one arrangement of them fits the digits already in these rows and columns.`,
           highlight,
           { kind: 'place', cells: places },
         ),
@@ -417,6 +581,7 @@ const detectSingleCageCombination: Detector = (ctx) => {
         // it, so the wider claim is the true one anyway.
         removals.length === 1 ? ruledOutHere(gone) : `${digitList(gone)} cannot go in this cage`,
         'Cage combination',
+        `${why} So ${digitList(gone, 'or')} can't appear anywhere in it.`,
         highlight,
         { kind: 'eliminate', cells: removals },
       ),
@@ -486,8 +651,14 @@ const detectNakedSingle: Detector = (ctx) => {
     }
     highlight.cages = [info.cage.id];
 
+    const explain =
+      reason === 'peers'
+        ? `Its row and column already hold every other digit, so ${digit} is all that's left.`
+        : reason === 'cage'
+          ? `For ${theCage(info.cage)} to work, ${digit} is the only digit this cell can take.`
+          : `Cross off the digits its row and column already use, and the ones ${theCage(info.cage)} can't use here, and only ${digit} is left.`;
     out.push(
-      makeHint('naked-single', placedHere(digit), 'Naked single', highlight, {
+      makeHint('naked-single', placedHere(digit), 'Naked single', explain, highlight, {
         kind: 'place',
         cells: [{ cell, value: digit }],
       }),
@@ -520,6 +691,7 @@ const detectHiddenSingle: Detector = (ctx) => {
           'hidden-single',
           `Only ${digit} can go here in ${unitName(key, ctx.size)}`,
           'Hidden single',
+          `${capitalize(unitName(key, ctx.size))} needs a ${digit} somewhere. Every other cell in it is ruled out — by its cage, or by a ${digit} already in its ${crossKind(key, ctx.size)} — so the ${digit} goes here.`,
           highlight,
           { kind: 'place', cells: [{ cell, value: digit }] },
         ),
@@ -540,10 +712,12 @@ const detectUnitSumInnie: Detector = (ctx) => {
     highlight.cages = found.insideCages.map((ci) => ctx.puzzle.cages[ci].id);
     Object.assign(highlight, unitBand(found.unitKey, ctx.size));
 
+    const T = unitTotal(ctx.size);
     return makeHint(
       'unit-sum-innie',
       placedHere(found.digit),
       `${capitalize(kind)} total (innie)`,
+      `Every ${kind} adds up to ${T} (1 + 2 + … + ${ctx.size}). The ${found.insideCages.length === 1 ? 'cage' : 'cages'} lying wholly inside this ${kind} ${found.insideCages.length === 1 ? 'adds' : 'add'} up to ${found.coveredSum}, so the one cell left over is ${T} − ${found.coveredSum} = ${found.digit}.`,
       highlight,
       { kind: 'place', cells: [{ cell: found.cell, value: found.digit }] },
     );
@@ -567,10 +741,13 @@ const detectUnitSumOutie: Detector = (ctx) => {
     ];
     Object.assign(highlight, unitBand(found.unitKey, ctx.size));
 
+    const T = unitTotal(ctx.size);
+    const straddler = ctx.puzzle.cages[found.straddlingCage];
     return makeHint(
       'unit-sum-outie',
       placedHere(found.digit),
       `${capitalize(kind)} total (outie)`,
+      `Every ${kind} adds up to ${T}. The cages wholly inside this ${kind} add up to ${found.coveredSum}, so the part of ${theCage(straddler)} inside it must add up to ${found.remainder}. That whole cage adds up to ${found.cageSum}, so the cell sticking out is ${found.cageSum} − ${found.remainder} = ${found.digit}.`,
       highlight,
       { kind: 'place', cells: [{ cell: found.cell, value: found.digit }] },
     );
@@ -626,10 +803,288 @@ const detectCageLocksLine: Detector = (ctx) => {
             ? ruledOutHere(gone)
             : `${digitList(gone)} cannot go anywhere else in ${unit}`,
           'Cage confinement',
+          `However ${theCage(info.cage)} is filled, it puts ${digitList(maskToDigits(forced, ctx.size))} in ${unit}. A ${unitKind(overlap.key, ctx.size)} can't repeat a digit, so ${digitList(gone, 'or')} can't go anywhere else in it.`,
           highlight,
           { kind: 'eliminate', cells: removals },
         ),
       );
+    }
+  }
+  return out;
+};
+
+/* ------------------------------------------------------------------ */
+/* Detectors — Tier 2                                                   */
+/* ------------------------------------------------------------------ */
+
+const isEmpty = (ctx: DetectContext, cell: CellIndex): boolean =>
+  ctx.values[cell] === null || ctx.values[cell] === undefined;
+
+/** Every `k`-element subset of `items`, in lexicographic order. */
+function subsets<T>(items: readonly T[], k: number): T[][] {
+  const out: T[][] = [];
+  const pick: T[] = [];
+  const walk = (start: number): void => {
+    if (pick.length === k) {
+      out.push(pick.slice());
+      return;
+    }
+    for (let i = start; i <= items.length - (k - pick.length); i++) {
+      pick.push(items[i]);
+      walk(i + 1);
+      pick.pop();
+    }
+  };
+  walk(0);
+  return out;
+}
+
+const SET_NAMES: Record<number, string> = { 2: 'pair', 3: 'triple', 4: 'quad' };
+
+/**
+ * rank 100. A row or column's only homes for a digit all sit in one cage, so
+ * that cage must put the digit there — which kills the cage's combinations
+ * that would have put it elsewhere, and with them some candidates.
+ *
+ * Only eliminations bookkeeping did not already make are reported, so the
+ * conclusion really is this technique's and not something rule (A) knew.
+ */
+const detectLineLocksCage: Detector = (ctx) => {
+  const out: Hint[] = [];
+  for (let key = 0; key < ctx.units.length; key++) {
+    const members = ctx.units[key];
+    for (let digit = 1; digit <= ctx.size; digit++) {
+      if (members.some((c) => ctx.values[c] === digit)) continue;
+      const homes = members.filter((c) => (ctx.book[c] & bit(digit)) !== 0);
+      // One home is a hidden single, which says it far more simply.
+      if (homes.length < 2) continue;
+      const cageIndex = ctx.cageOfCell[homes[0]];
+      if (cageIndex < 0 || homes.some((c) => ctx.cageOfCell[c] !== cageIndex)) continue;
+
+      const info = ctx.state.cages[cageIndex];
+      const list = ctx.combos[cageIndex];
+      const overlap = info.units.find((u) => u.key === key);
+      if (list.length === 0 || !overlap) continue;
+      const kept = list.filter((combo) => overlap.positions.some((p) => combo[p] === digit));
+      if (kept.length === 0 || kept.length === list.length) continue;
+
+      const unit = unitName(key, ctx.size);
+      const lead = `${capitalize(unit)} needs a ${digit}, and the only cells in it that can hold one belong to ${theCage(info.cage)}. So that cage must put its ${digit} in ${unit}`;
+
+      const removals: Array<{ cell: CellIndex; digits: number[] }> = [];
+      info.cells.forEach((cell, k) => {
+        if (!isEmpty(ctx, cell)) return;
+        let union = 0;
+        for (const combo of kept) union |= bit(combo[k]);
+        const gone = maskToDigits(ctx.visible[cell] & ctx.book[cell] & ~union, ctx.size);
+        if (gone.length > 0) removals.push({ cell, digits: gone });
+      });
+      if (removals.length === 0) {
+        // The cage's own cells keep every digit, but its options still shrank —
+        // and what is left may now claim a digit for one of its *other* lines,
+        // which a cage confinement then clears from the rest of that line.
+        // Without this second hop the ladder forgets the narrowed options and
+        // stalls on puzzles the generator's solver finishes by logic.
+        const claim = claimFromCombos(ctx, info.index, kept, key);
+        if (claim) {
+          const other = unitName(claim.key, ctx.size);
+          const highlight = emptyHighlight();
+          highlight.focus = claim.removals.map((r) => r.cell);
+          highlight.support = homes.slice();
+          highlight.cages = [info.cage.id];
+          highlight.strike = claim.removals.map((r) => ({ cell: r.cell, digits: r.digits }));
+          highlight.rows = ascending([
+            ...unitBand(key, ctx.size).rows,
+            ...unitBand(claim.key, ctx.size).rows,
+          ]);
+          highlight.cols = ascending([
+            ...unitBand(key, ctx.size).cols,
+            ...unitBand(claim.key, ctx.size).cols,
+          ]);
+          const gone = removedDigits(claim.removals);
+          out.push(
+            makeHint(
+              'line-locks-cage',
+              claim.removals.length === 1
+                ? ruledOutHere(gone)
+                : `${digitList(gone)} cannot go anywhere else in ${other}`,
+              `${capitalize(unitKind(key, ctx.size))} forces a cage`,
+              `${lead} — and every way of doing that also puts ${digitList(claim.digits)} in ${other}. So ${digitList(gone, 'or')} can't go anywhere else in ${other}.`,
+              highlight,
+              { kind: 'eliminate', cells: claim.removals },
+            ),
+          );
+        }
+        continue;
+      }
+
+      const highlight = emptyHighlight();
+      highlight.focus = removals.map((r) => r.cell);
+      highlight.support = homes.filter((c) => !removals.some((r) => r.cell === c));
+      highlight.cages = [info.cage.id];
+      highlight.strike = removals.map((r) => ({ cell: r.cell, digits: r.digits }));
+      Object.assign(highlight, unitBand(key, ctx.size));
+
+      const gone = removedDigits(removals);
+      const where = removals.length === 1 ? 'here' : 'in these cells';
+      out.push(
+        makeHint(
+          'line-locks-cage',
+          // Not "anywhere in this cage": the struck digits may still live in
+          // the cage's other cells, so the only honest widening is the cells.
+          removals.length === 1
+            ? ruledOutHere(gone)
+            : `${digitList(gone)} cannot go in these cells`,
+          `${capitalize(unitKind(key, ctx.size))} forces a cage`,
+          `${lead}, and every way of doing that leaves out ${digitList(gone, 'or')} ${where}.`,
+          highlight,
+          { kind: 'eliminate', cells: removals },
+        ),
+      );
+    }
+  }
+  return out;
+};
+
+/**
+ * After a cage's options shrink to `kept`, the first line (other than `skip`)
+ * where they newly claim digits that cells outside the cage can still see.
+ */
+function claimFromCombos(
+  ctx: DetectContext,
+  cageIndex: number,
+  kept: readonly (readonly number[])[],
+  skip: number,
+): {
+  key: number;
+  digits: number[];
+  removals: Array<{ cell: CellIndex; digits: number[] }>;
+} | null {
+  const info = ctx.state.cages[cageIndex];
+  const before = ctx.combos[cageIndex];
+  const forcedBy = (list: readonly (readonly number[])[], positions: readonly number[]): number => {
+    let forced = ctx.state.full;
+    for (const combo of list) {
+      let mask = 0;
+      for (const p of positions) mask |= bit(combo[p]);
+      forced &= mask;
+      if (forced === 0) break;
+    }
+    return forced;
+  };
+  for (const overlap of info.units) {
+    if (overlap.key === skip) continue;
+    const forced = forcedBy(kept, overlap.positions) & ~forcedBy(before, overlap.positions);
+    if (forced === 0) continue;
+    const removals: Array<{ cell: CellIndex; digits: number[] }> = [];
+    for (const cell of ctx.units[overlap.key]) {
+      if (ctx.cageOfCell[cell] === cageIndex || !isEmpty(ctx, cell)) continue;
+      const gone = maskToDigits(ctx.visible[cell] & ctx.book[cell] & forced, ctx.size);
+      if (gone.length > 0) removals.push({ cell, digits: gone });
+    }
+    if (removals.length > 0) {
+      return { key: overlap.key, digits: maskToDigits(forced, ctx.size), removals };
+    }
+  }
+  return null;
+}
+
+/**
+ * rank 110. `k` cells of a line whose candidates, between them, are exactly
+ * `k` digits: those digits are spoken for, so nothing else in the line can
+ * take them.
+ */
+const detectNakedSet: Detector = (ctx) => {
+  const out: Hint[] = [];
+  for (let key = 0; key < ctx.units.length; key++) {
+    const empties = ctx.units[key].filter((c) => isEmpty(ctx, c));
+    for (let k = 2; k <= Math.min(4, empties.length - 1); k++) {
+      for (const group of subsets(empties, k)) {
+        let union = 0;
+        for (const cell of group) union |= ctx.book[cell];
+        if (popcount(union) !== k) continue;
+        if (group.some((cell) => popcount(ctx.book[cell]) < 2)) continue;
+
+        const removals: Array<{ cell: CellIndex; digits: number[] }> = [];
+        for (const cell of empties) {
+          if (group.includes(cell)) continue;
+          const gone = maskToDigits(ctx.visible[cell] & union, ctx.size);
+          if (gone.length > 0) removals.push({ cell, digits: gone });
+        }
+        if (removals.length === 0) continue;
+
+        const unit = unitName(key, ctx.size);
+        const digits = maskToDigits(union, ctx.size);
+        const highlight = emptyHighlight();
+        highlight.focus = removals.map((r) => r.cell);
+        highlight.support = group.slice();
+        highlight.strike = removals.map((r) => ({ cell: r.cell, digits: r.digits }));
+        Object.assign(highlight, unitBand(key, ctx.size));
+
+        const gone = removedDigits(removals);
+        out.push(
+          makeHint(
+            'naked-set',
+            removals.length === 1
+              ? ruledOutHere(gone)
+              : `${digitList(gone)} cannot go anywhere else in ${unit}`,
+            `Naked ${SET_NAMES[k]}`,
+            `Between them, the ${numberWord(k)} outlined cells in ${unit} can only hold ${digitList(digits)} — ${numberWord(k)} digits for ${numberWord(k)} cells — so those digits are used up there. No other cell in the ${unitKind(key, ctx.size)} can have them.`,
+            highlight,
+            { kind: 'eliminate', cells: removals },
+          ),
+        );
+      }
+    }
+  }
+  return out;
+};
+
+/**
+ * rank 120. `k` digits of a line that can only go in the same `k` cells: those
+ * cells are spoken for, so every other digit comes out of them.
+ */
+const detectHiddenSet: Detector = (ctx) => {
+  const out: Hint[] = [];
+  for (let key = 0; key < ctx.units.length; key++) {
+    const members = ctx.units[key];
+    const empties = members.filter((c) => isEmpty(ctx, c));
+    const placed = new Set(members.map((c) => ctx.values[c]).filter((v) => v != null));
+    const missing: number[] = [];
+    for (let d = 1; d <= ctx.size; d++) if (!placed.has(d)) missing.push(d);
+
+    for (let k = 2; k <= Math.min(4, empties.length - 1); k++) {
+      for (const digits of subsets(missing, k)) {
+        const mask = digitsToMask(digits);
+        const cells = empties.filter((c) => (ctx.book[c] & mask) !== 0);
+        if (cells.length !== k) continue;
+        // Each digit needs a home of its own, or this is a contradiction, not a set.
+        if (digits.some((d) => !cells.some((c) => (ctx.book[c] & bit(d)) !== 0))) continue;
+
+        const removals: Array<{ cell: CellIndex; digits: number[] }> = [];
+        for (const cell of cells) {
+          const gone = maskToDigits(ctx.visible[cell] & ~mask, ctx.size);
+          if (gone.length > 0) removals.push({ cell, digits: gone });
+        }
+        if (removals.length === 0) continue;
+
+        const unit = unitName(key, ctx.size);
+        const highlight = emptyHighlight();
+        highlight.focus = cells.slice();
+        highlight.strike = removals.map((r) => ({ cell: r.cell, digits: r.digits }));
+        Object.assign(highlight, unitBand(key, ctx.size));
+
+        out.push(
+          makeHint(
+            'hidden-set',
+            `These cells have to be ${digitList(digits, 'or')}`,
+            `Hidden ${SET_NAMES[k]}`,
+            `In ${unit}, ${digitList(digits)} can only go in these ${numberWord(k)} cells. ${capitalize(numberWord(k))} digits for ${numberWord(k)} cells means nothing else fits in them, so every other digit can go.`,
+            highlight,
+            { kind: 'eliminate', cells: removals },
+          ),
+        );
+      }
     }
   }
   return out;
@@ -660,6 +1115,9 @@ const DETECTORS: readonly TechniqueSpec[] = [
   { id: 'unit-sum-innie', detect: detectUnitSumInnie },
   { id: 'unit-sum-outie', detect: detectUnitSumOutie },
   { id: 'cage-locks-line', detect: detectCageLocksLine },
+  { id: 'line-locks-cage', detect: detectLineLocksCage },
+  { id: 'naked-set', detect: detectNakedSet },
+  { id: 'hidden-set', detect: detectHiddenSet },
 ];
 
 /**
@@ -681,6 +1139,9 @@ export const ENABLED_TECHNIQUES: readonly TechniqueId[] = [
   'unit-sum-innie',
   'unit-sum-outie',
   'cage-locks-line',
+  'line-locks-cage',
+  'naked-set',
+  'hidden-set',
 ];
 
 /** The enabled detectors, easiest first. */
@@ -747,6 +1208,7 @@ const SOLVED_RESULT: HintResult = {
   kind: 'solved',
   text: 'The grid is complete',
   secondary: 'Solved',
+  explain: '',
 };
 
 const STUCK_RESULT: HintResult = {
@@ -755,11 +1217,13 @@ const STUCK_RESULT: HintResult = {
   kind: 'stuck',
   text: "I can't find a next step here",
   secondary: 'No forced step',
+  explain: 'Try Combinations to see what a cage can still hold, or use Number to place one digit.',
 };
 
 const VAGUE_MISTAKE = {
   text: "Something on the board doesn't fit",
   secondary: 'Check your work',
+  explain: 'Correctness, in this same menu, marks every digit that is wrong.',
 };
 
 function mistakeResult(wrong: readonly CellIndex[], revealCell: boolean): HintResult {
@@ -771,6 +1235,35 @@ function mistakeResult(wrong: readonly CellIndex[], revealCell: boolean): HintRe
     cells: [...wrong],
     text: wrong.length === 1 ? "This cell doesn't fit" : `These ${wrong.length} cells don't fit`,
     secondary: 'Check this cell',
+    explain:
+      wrong.length === 1
+        ? 'Erase it and look at its row, column, and cage again. Every step after a wrong digit builds on it.'
+        : 'Erase them and look at their rows, columns, and cages again. Every step after a wrong digit builds on it.',
+  };
+}
+
+/** §8.2, for pencil marks: notes that have struck the cell's own answer. */
+function wrongNotesResult(cells: readonly CellIndex[], revealCell: boolean): HintResult {
+  const explain =
+    'Pencil marks should list every digit that could still go in a cell. Look at the row, column, and cage again and add back what is missing.';
+  if (!revealCell) {
+    return {
+      kind: 'mistake',
+      cells: [...cells],
+      text: 'Some notes leave out the answer',
+      secondary: 'Check your notes',
+      explain,
+    };
+  }
+  return {
+    kind: 'mistake',
+    cells: [...cells],
+    text:
+      cells.length === 1
+        ? 'The notes here leave out the answer'
+        : `The notes in these ${cells.length} cells leave out the answer`,
+    secondary: 'Check your notes',
+    explain,
   };
 }
 
@@ -810,6 +1303,12 @@ export function findHint(
   }
   if (wrong.length > 0) return mistakeResult(wrong, revealCell);
   if (filled === cellCount) return SOLVED_RESULT;
+
+  // 2b. Notes that have struck their own cell's answer. They are never used as
+  //     evidence, but a player working from them is stuck however good the
+  //     ladder is — so they hear about it before anything else.
+  const badNotes = wrongNoteCells(puzzle, values, marks);
+  if (badNotes.length > 0) return wrongNotesResult(badNotes, revealCell);
 
   // 3. Bookkeeping fixpoint. A contradiction here with no wrong cell means the
   //    puzzle data itself is broken, not the player — say so vaguely.
@@ -872,7 +1371,7 @@ export function revealHint(
   const digit = puzzle.solution[best];
   const highlight = emptyHighlight();
   highlight.focus = [best];
-  return makeHint('reveal', placedHere(digit), 'Revealed', highlight, {
+  return makeHint('reveal', placedHere(digit), 'Revealed', '', highlight, {
     kind: 'place',
     cells: [{ cell: best, value: digit }],
   });
@@ -908,9 +1407,13 @@ export function findNextNumber(
 ): NextNumber | null {
   const size = puzzle.size;
   const cellCount = size * size;
-  const working: number[][] = Array.from({ length: cellCount }, (_, cell) => [
-    ...(marks[cell] ?? []),
-  ]);
+  // Notes that have struck their own answer would stop `findHint` at the
+  // mistake report. A number is owed regardless, so they are dropped from the
+  // private copy and the ladder reasons as if those cells had no notes at all.
+  const wrong = new Set(wrongNoteCells(puzzle, values, marks));
+  const working: number[][] = Array.from({ length: cellCount }, (_, cell) =>
+    wrong.has(cell) ? [] : [...(marks[cell] ?? [])],
+  );
 
   // Each elimination strictly narrows what a cell can still show, so the loop
   // ends of its own accord. The cap is a backstop against a detector that ever
@@ -937,6 +1440,53 @@ export function findNextNumber(
     }
   }
   return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* solvableByHints                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Whether pressing Tip and doing what it says, over and over from an empty
+ * board, finishes the puzzle — the ladder never runs dry. Applies each hint
+ * exactly as `APPLY_HINT` would: a placement clears its peers' marks, an
+ * elimination seeds a bare cell from what the player could already see.
+ *
+ * The generator only accepts puzzles that pass, so Tip always has a next step
+ * to teach on any puzzle the app hands out.
+ */
+export function solvableByHints(puzzle: Puzzle): boolean {
+  const size = puzzle.size;
+  const cellCount = size * size;
+  const values: (number | null)[] = new Array<number | null>(cellCount).fill(null);
+  const marks: number[][] = Array.from({ length: cellCount }, () => []);
+  // Every step places a digit or strictly narrows a cell's marks, so this is
+  // a backstop against a detector that stops making progress, not the limit.
+  const cap = cellCount * (size + 2);
+
+  for (let step = 0; step < cap; step++) {
+    const result = findHint(puzzle, values, marks);
+    if (result.kind === 'solved') return true;
+    if (result.kind !== 'hint') return false;
+
+    const { apply } = result.hint;
+    if (apply.kind === 'place') {
+      for (const { cell, value } of apply.cells) {
+        values[cell] = value;
+        marks[cell] = [];
+        for (const peer of peersOf(cell, size)) {
+          if (marks[peer].length > 0) marks[peer] = marks[peer].filter((d) => d !== value);
+        }
+      }
+      continue;
+    }
+    const visible = visibleMasks(puzzle, values, marks);
+    for (const { cell, digits } of apply.cells) {
+      const base = marks[cell].length > 0 ? marks[cell] : maskToDigits(visible[cell], size);
+      marks[cell] = base.filter((d) => !digits.includes(d));
+    }
+  }
+  return false;
 }
 
 /* ------------------------------------------------------------------ */

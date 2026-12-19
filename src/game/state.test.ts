@@ -618,6 +618,7 @@ function fakeHint(overrides: Partial<Hint> = {}): Hint {
     rank: 10,
     text: 'The cage marked 2 has only one cell, so it has to be 2.',
     secondary: 'Given cell',
+    explain: 'A cage with only one cell gives its answer away.',
     highlight: {
       focus: [14],
       support: [],
@@ -666,6 +667,7 @@ describe('REQUEST_HINT / DISMISS_HINT', () => {
       cells: [3],
       text: 'Something on the board can’t be right.',
       secondary: 'Check this cell',
+      explain: 'Erase it.',
     };
     const state = gameReducer(fresh(), { type: 'REQUEST_HINT', result });
     expect(state.hint).toEqual({ kind: 'message', message: result });
@@ -929,7 +931,7 @@ describe('hintHighlight', () => {
   it('focuses the offending cells of a mistake and dims the rest', () => {
     const highlight = hintHighlight({
       kind: 'message',
-      message: { kind: 'mistake', cells: [3, 7], text: 'x', secondary: 'y' },
+      message: { kind: 'mistake', cells: [3, 7], text: 'x', secondary: 'y', explain: 'z' },
     });
     expect(highlight).toEqual({
       focus: [3, 7],
@@ -945,10 +947,16 @@ describe('hintHighlight', () => {
   it('is undefined when idle, stuck, or solved', () => {
     expect(hintHighlight({ kind: 'idle' })).toBeUndefined();
     expect(
-      hintHighlight({ kind: 'message', message: { kind: 'stuck', text: 'x', secondary: 'y' } }),
+      hintHighlight({
+        kind: 'message',
+        message: { kind: 'stuck', text: 'x', secondary: 'y', explain: 'z' },
+      }),
     ).toBeUndefined();
     expect(
-      hintHighlight({ kind: 'message', message: { kind: 'solved', text: 'x', secondary: 'y' } }),
+      hintHighlight({
+        kind: 'message',
+        message: { kind: 'solved', text: 'x', secondary: 'y', explain: 'z' },
+      }),
     ).toBeUndefined();
   });
 });
