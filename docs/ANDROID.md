@@ -148,12 +148,12 @@ The workflow runs the tests, checks the tag matches `package.json`, and attaches
    <https://play.google.com/console/signup>: a one-time US$25 fee, plus
    identity verification. A personal account is fine for a solo developer.
 3. **Create the upload key** and back it up (above).
-4. **Publish the privacy policy.** The website's Vercel project (`kenken`)
-   already answers to `cagey.tevynbell.com`; it goes live once GoDaddy has a
-   DNS record for it (DNS > Add record: type `CNAME`, name `cagey`, value
-   `84da26cbb443e7ca.vercel-dns-017.com`). Replace `CONTACT_EMAIL` in
-   `public/privacy.html` with the Cagey address, merge to `main`, and check
-   that https://cagey.tevynbell.com/privacy.html loads.
+4. **Publish the privacy policy.** Done: the website's Vercel project
+   (`kenken`) answers to `cagey.tevynbell.com` through a GoDaddy DNS record
+   (type `CNAME`, name `cagey`, value `84da26cbb443e7ca.vercel-dns-017.com`),
+   and the policy at https://cagey.tevynbell.com/privacy.html lists
+   `playcagey@gmail.com` as the contact. Use that address for the Play
+   developer account and the listing's contact email too.
 
 ### In Play Console
 
