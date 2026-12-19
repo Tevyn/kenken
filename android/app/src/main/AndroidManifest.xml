@@ -9,12 +9,18 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!--
+          Portrait: in phone landscape the board and keypad don't fit the height
+          and the page scrolls. Android 16+ ignores this on tablets and foldables
+          (600dp+), where the layout has room in either orientation.
+        -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:screenOrientation="portrait"
             android:exported="true">
 
             <intent-filter>

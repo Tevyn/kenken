@@ -18,10 +18,16 @@ async function load() {
   return (await import('./generateInBackground')).generateInBackground;
 }
 
+interface FakeWorkerHandle {
+  respond(response: GenerateResponse): void;
+  fail(): void;
+  terminated: boolean;
+}
+
 /** A stand-in Worker that answers each request the way `reply` says. */
-function stubWorker(reply: (request: GenerateRequest, worker: FakeWorker) => void) {
-  const created: FakeWorker[] = [];
-  class FakeWorker {
+function stubWorker(reply: (request: GenerateRequest, worker: FakeWorkerHandle) => void) {
+  const created: FakeWorkerHandle[] = [];
+  class FakeWorker implements FakeWorkerHandle {
     onmessage: ((event: MessageEvent<GenerateResponse>) => void) | null = null;
     onerror: ((event: { preventDefault(): void }) => void) | null = null;
     onmessageerror: (() => void) | null = null;

@@ -1,7 +1,12 @@
-# KenKen
+# Cagey
 
-A web version of the KenKen puzzle game (also known as Calcudoku or MathDoku),
-with an in-browser puzzle generator.
+A cage-arithmetic number puzzle (the genre also known as calcudoku or
+mathdoku) for the web and Android, with an on-device puzzle generator and a
+Tip that teaches the solving strategy behind each step.
+
+Every puzzle has exactly one solution and can be solved by logic alone: the
+generator only keeps puzzles that the hint ladder can solve from an empty grid
+without guessing.
 
 ## Rules
 
@@ -36,18 +41,29 @@ npm run dev
 
 Then open the printed URL.
 
-| Command                 | What it does                                           |
-| ----------------------- | ------------------------------------------------------ |
-| `npm run dev`           | Start the dev server.                                  |
-| `npm run build`         | Typecheck and produce a production build in `dist/`.   |
-| `npm run preview`       | Serve the production build locally.                    |
-| `npm test`              | Run the test suite in watch mode.                      |
-| `npm run test:run`      | Run the test suite once.                               |
-| `npm run test:coverage` | Run tests with coverage for the engine and game logic. |
-| `npm run typecheck`     | Typecheck without emitting.                            |
-| `npm run lint`          | Lint with oxlint.                                      |
-| `npm run format`        | Format the tree with Prettier.                         |
-| `npm run format:check`  | Check formatting without writing.                      |
+| Command                  | What it does                                            |
+| ------------------------ | ------------------------------------------------------- |
+| `npm run dev`            | Start the dev server.                                   |
+| `npm run build`          | Typecheck and produce a production build in `dist/`.    |
+| `npm run preview`        | Serve the production build locally.                     |
+| `npm test`               | Run the test suite in watch mode.                       |
+| `npm run test:run`       | Run the test suite once.                                |
+| `npm run test:coverage`  | Run tests with coverage for the engine and game logic.  |
+| `npm run typecheck`      | Typecheck without emitting.                             |
+| `npm run lint`           | Lint with oxlint.                                       |
+| `npm run format`         | Format the tree with Prettier.                          |
+| `npm run format:check`   | Check formatting without writing.                       |
+| `npm run android:sync`   | Build and copy the web app into the Android project.    |
+| `npm run android:open`   | Open the Android project in Android Studio.             |
+| `npm run android:bundle` | Build a signed release bundle (`.aab`) for Google Play. |
+
+## Android
+
+The Android app wraps the same build with Capacitor; the native project is in
+`android/`. [`docs/ANDROID.md`](docs/ANDROID.md) covers building, signing, the
+release workflow, and the Google Play launch checklist. The store listing copy
+and assets are in [`store/`](store/listing.md), and the privacy policy is
+[`public/privacy.html`](public/privacy.html).
 
 ## How to play
 
@@ -78,10 +94,15 @@ src/
   engine/     Puzzle generation and solving. No React, no DOM, no dependencies.
   game/       Game state reducer (entries, pencil marks, undo/redo) and its hook.
   ui/         Presentational React components. Pure functions of a Puzzle + state.
+  platform/   The few Android-only behaviours (back button, system bars, splash).
   fixtures/   A fixed, uniqueness-verified puzzle used in tests.
+android/      Capacitor's native Android project.
+store/        Google Play listing copy, icon, feature graphic, screenshots.
 docs/
   KENKEN.md      Research reference: rules, generation, solving, difficulty.
+  HINTS.md       The hint ladder: techniques, ranking, wording.
   ENGINE_API.md  The engine's public API contract.
+  ANDROID.md     Building, signing and publishing the Android app.
 ```
 
 The engine is deterministic: a puzzle is fully reproducible from its `seed`,
