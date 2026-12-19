@@ -70,11 +70,15 @@ No ads. No accounts. No tracking. Works offline.
 **Tags** (pick up to 5 from Play's list): Puzzle, Logic, Brain games, Number,
 Offline
 
-**Contact details:** email is required and shown publicly; website optional.
+**Contact details:** email is required and shown publicly. Use the
+dedicated Cagey address, not a personal one. Website:
+`https://cagey.tevynbell.com` (the web version of the game).
 
-**Privacy policy URL:** `https://<your-site>/privacy.html`. The page ships with
-the website build (`public/privacy.html`). Replace `CONTACT_EMAIL` in it with
-the address you want shown before you publish it.
+**Privacy policy URL:** `https://cagey.tevynbell.com/privacy.html`. The page
+ships with the website build (`public/privacy.html`); the subdomain points at
+the `kenken` Vercel project once its CNAME is set at GoDaddy (see
+docs/ANDROID.md). Replace `CONTACT_EMAIL` in it with the Cagey address before
+you submit.
 
 ---
 

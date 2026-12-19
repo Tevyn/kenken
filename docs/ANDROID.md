@@ -12,7 +12,7 @@ onto Google Play.
 | Version          | `package.json` `version` (see [Versions](#versions))                           |
 | Signing          | Upload key, from `android/keystore.properties` or CI secrets                   |
 | Store listing    | `store/listing.md`, with the icon, feature graphic and screenshots in `store/` |
-| Privacy policy   | `public/privacy.html`, served by the website at `/privacy.html`                |
+| Privacy policy   | `public/privacy.html`, live at https://cagey.tevynbell.com/privacy.html        |
 
 ## What the app does differently from the website
 
@@ -148,9 +148,12 @@ The workflow runs the tests, checks the tag matches `package.json`, and attaches
    <https://play.google.com/console/signup>: a one-time US$25 fee, plus
    identity verification. A personal account is fine for a solo developer.
 3. **Create the upload key** and back it up (above).
-4. **Publish the privacy policy.** Replace `CONTACT_EMAIL` in
-   `public/privacy.html`, deploy the website, and check that
-   `https://<your-site>/privacy.html` loads.
+4. **Publish the privacy policy.** The website's Vercel project (`kenken`)
+   already answers to `cagey.tevynbell.com`; it goes live once GoDaddy has a
+   DNS record for it (DNS > Add record: type `CNAME`, name `cagey`, value
+   `84da26cbb443e7ca.vercel-dns-017.com`). Replace `CONTACT_EMAIL` in
+   `public/privacy.html` with the Cagey address, merge to `main`, and check
+   that https://cagey.tevynbell.com/privacy.html loads.
 
 ### In Play Console
 
