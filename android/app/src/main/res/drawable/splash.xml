@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launch background for the pre-Android-12 path: the page colour with the brand
+  tile centred. Colours come from values/ and values-night/, so it follows the
+  system theme. Android 12+ draws its own splash from the theme (styles.xml).
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/cagey_background" />
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:gravity="center">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/cagey_icon_background" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item
+        android:width="144dp"
+        android:height="144dp"
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center" />
+</layer-list>

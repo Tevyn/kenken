@@ -1,0 +1,100 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+/*
+ * Version: package.json is the one place to bump it. versionName is its
+ * "version" verbatim; versionCode, which Play requires to rise with every
+ * upload, is derived from it as MAJOR*10000 + MINOR*100 + PATCH (1.0.0 ->
+ * 10000, 1.2.3 -> 10203). Pass -PversionCode=N to override for a one-off.
+ */
+def appVersionName = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+def appVersionCode = {
+    if (project.hasProperty('versionCode')) return project.property('versionCode') as Integer
+    def (major, minor, patch) = appVersionName.tokenize('.-')[0..2].collect { it as Integer }
+    return major * 10000 + minor * 100 + patch
+}()
+
+/*
+ * Release signing with the upload key. Read from android/keystore.properties
+ * on a developer machine, or from environment variables in CI; neither is in
+ * git. With none of them set, release builds come out unsigned (fine for a
+ * local check, rejected by Play).
+ *
+ *   keystore.properties   environment
+ *   storeFile             CAGEY_UPLOAD_STORE_FILE
+ *   storePassword         CAGEY_UPLOAD_STORE_PASSWORD
+ *   keyAlias              CAGEY_UPLOAD_KEY_ALIAS
+ *   keyPassword           CAGEY_UPLOAD_KEY_PASSWORD
+ */
+def signingProps = new Properties()
+def signingPropsFile = rootProject.file('keystore.properties')
+if (signingPropsFile.exists()) {
+    signingPropsFile.withInputStream { signingProps.load(it) }
+}
+def signingValue = { String key, String env -> signingProps.getProperty(key) ?: System.getenv(env) }
+def uploadStoreFile = signingValue('storeFile', 'CAGEY_UPLOAD_STORE_FILE')
+
+android {
+    namespace = "com.tevyn.cagey"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.tevyn.cagey"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode appVersionCode
+        versionName appVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (uploadStoreFile) {
+                storeFile rootProject.file(uploadStoreFile)
+                storePassword signingValue('storePassword', 'CAGEY_UPLOAD_STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'CAGEY_UPLOAD_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'CAGEY_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (uploadStoreFile) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

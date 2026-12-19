@@ -42,7 +42,13 @@
    * `.kk-control--stack` row (56px) inside the panel's top (`--sp-4`) and bottom
    * (`--sp-3`) padding, plus the 1px border top and bottom.
    */
-  min-height: calc(56px + var(--sp-4) + var(--sp-3) + 2px);
+  min-height: calc(56px + var(--sp-4) + var(--sp-3) + 2px + var(--safe-bottom));
+  /*
+   * The sheet sits on the screen's bottom edge, so in the Android app its
+   * background runs down under the gesture bar while its contents stop above
+   * it (`--safe-bottom`, index.css; 0 in a browser).
+   */
+  padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
   /* Small content (a row of choices, or one sentence); the cap is only a ceiling. */
   max-height: 70svh;
   transform: none;

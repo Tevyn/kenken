@@ -58,7 +58,8 @@
  * popover at all — it fills the page as its own layer (WinOverlay.css).
  */
 .kk-popover__panel {
-  --popover-top: 116px;
+  /* Under the status bar too, in the Android app (`--safe-top`, index.css). */
+  --popover-top: calc(116px + var(--safe-top));
   position: fixed;
   top: var(--popover-top);
   left: 50%;
@@ -69,7 +70,7 @@
   max-width: min(22rem, calc(100vw - var(--sp-5)));
   /* A short viewport must scroll the panel rather than hide the bottom of it:
      cap the height at everything below the pin, less an `--sp-5` bottom margin. */
-  max-height: calc(100% - var(--popover-top) - var(--sp-5));
+  max-height: calc(100% - var(--popover-top) - var(--sp-5) - var(--safe-bottom));
   overflow-y: auto;
   padding: var(--sp-4);
   /*

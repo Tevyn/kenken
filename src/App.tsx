@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Difficulty, Puzzle } from './engine/types';
-import { createErrorChecker, generatePuzzle } from './engine';
+import { createErrorChecker } from './engine';
 import { SAMPLE_PUZZLE } from './fixtures/samplePuzzle';
 import type { Theme } from './game/preferences';
 import {
@@ -16,6 +16,7 @@ import {
 } from './game/preferences';
 import { completedDigits } from './game/completedDigits';
 import { wrongNotes } from './game/wrongNotes';
+import { generateInBackground } from './game/generateInBackground';
 import { loadSession, saveSession } from './game/session';
 import { hasProgress } from './game/state';
 import { useGame } from './game/useGame';
@@ -27,6 +28,7 @@ import { HamburgerIcon } from './ui/icons';
 import { Keypad } from './ui/Keypad';
 import type { OpenMenu } from './ui/Popover';
 import { WinOverlay } from './ui/WinOverlay';
+import { leaveApp, onBackButton, syncSystemBars } from './platform/native';
 import './App.css';
 
 /** Which screen is on: the title/cover page, or the board itself. */
@@ -104,6 +106,9 @@ function App() {
     applyTheme(next);
     saveTheme(next);
   }, []);
+
+  /* In the Android app the status-bar icons follow the palette too (a no-op on the web). */
+  useEffect(() => syncSystemBars(theme), [theme]);
 
   /*
    * Reddening notes that cannot go where they are written is a pure rendering
@@ -302,32 +307,40 @@ function App() {
    * reducer is the only record of what is being played, so a generation failure
    * leaves the board and the wizard agreeing about the puzzle still on screen.
    */
+  /*
+   * Which request is the live one. A second start while the first is still
+   * generating (the success screen's New game, say, double-tapped) supersedes
+   * it: only the newest answer may replace the board or clear the loading state.
+   */
+  const generationRef = useRef(0);
+
   const handleStartGame = useCallback(
     (nextSize: number, nextDifficulty: Difficulty) => {
+      const request = ++generationRef.current;
       setLoading(true);
       setError(null);
-      // Flip the loading flag, then let the browser paint before the (possibly ~1s)
-      // synchronous generation work, so the UI doesn't appear to freeze.
       // Starting a game leaves no win to acknowledge: drop any open success
       // screen now, so it never lingers over the board about to be generated.
       setWinDismissed(true);
-      setTimeout(() => {
-        let next: Puzzle | null = null;
-        try {
-          next = generatePuzzle({ size: nextSize, difficulty: nextDifficulty });
-        } catch (err) {
-          setError(err instanceof Error ? err.message : 'Failed to generate puzzle.');
-        }
-        if (next) {
+      // Generation runs in a worker where there is one, so the loading state
+      // keeps painting; without one it is deferred a tick so it paints first.
+      generateInBackground({ size: nextSize, difficulty: nextDifficulty }).then(
+        (next: Puzzle) => {
+          if (request !== generationRef.current) return;
           newPuzzle(next);
           // The one place a game begins: from here the autosave effect owns the
           // record, and Continue has something to return to. Also the moment the
           // cover hands off to the board — a no-op when already on it.
           setSessionActive(true);
           setScreen('game');
-        }
-        setLoading(false);
-      }, 0);
+          setLoading(false);
+        },
+        (err: unknown) => {
+          if (request !== generationRef.current) return;
+          setError(err instanceof Error ? err.message : 'Failed to generate puzzle.');
+          setLoading(false);
+        },
+      );
     },
     [newPuzzle],
   );
@@ -364,6 +377,25 @@ function App() {
     setError(null);
     setScreen('cover');
   }, []);
+
+  /*
+   * Android's back button / gesture, one step at a time, innermost first: an
+   * open panel closes (the hint panel through its own handler, so its board
+   * highlight goes with it), then the success screen, then the board returns
+   * to the cover, and from the cover the app goes to the background. A ref
+   * holds the latest step so the native listener is registered only once.
+   */
+  const backStepRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    backStepRef.current = () => {
+      if (openMenu === 'hint') handleHintOpenChange(false);
+      else if (openMenu !== null) setOpenMenu(null);
+      else if (screen === 'game' && winOpen) handleWinDismiss();
+      else if (screen === 'game') handleBack();
+      else leaveApp();
+    };
+  });
+  useEffect(() => onBackButton(() => backStepRef.current()), []);
 
   /*
    * Autosave, board only (no undo history — a settled decision): the game is

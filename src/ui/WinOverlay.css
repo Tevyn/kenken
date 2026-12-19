@@ -18,7 +18,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--sp-5) var(--sp-4);
+  padding: calc(var(--sp-5) + var(--safe-top)) calc(var(--sp-4) + var(--safe-right))
+    calc(var(--sp-5) + var(--safe-bottom)) calc(var(--sp-4) + var(--safe-left));
   /*
    * How opaque the wash is splits by theme — the same reason `--hint-dim-opacity`
    * does (index.css): over a dark page a given opacity separates the board from

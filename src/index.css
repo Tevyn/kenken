@@ -135,6 +135,18 @@
   --sp-6: 32px; /* between zones */
 
   /*
+   * The system bars' footprint. In the Android app the page draws edge to edge,
+   * under the status bar and the gesture/navigation bar (`viewport-fit=cover`
+   * in index.html), and these are how much of each edge those bars cover. In a
+   * browser they are all 0, so adding one to a padding changes nothing there.
+   * Anything pinned to an edge of the screen adds the matching inset.
+   */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /*
    * One radius, held wherever anything is rounded at all: the controls, the
    * popover panels, and the hint sheet's top edge. A slight round - a step under
    * the 10px the controls used to carry - and the same value everywhere, so
@@ -369,4 +381,23 @@ button {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
+}
+
+/*
+ * The Android app only (`kk-native` is set by src/platform/native.ts). A
+ * WebView inherits a browser's page manners, and three of them make a game
+ * feel like a web page: the grey flash on every tap, long-press selecting the
+ * digits as text, and the stretch/glow when a scroll hits the end. The website
+ * keeps all three.
+ */
+.kk-native {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kk-native body {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }

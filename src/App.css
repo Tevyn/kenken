@@ -11,7 +11,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
-  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  padding: calc(var(--sp-5) + var(--safe-top)) calc(var(--sp-4) + var(--safe-right))
+    calc(var(--sp-4) + var(--safe-bottom)) calc(var(--sp-4) + var(--safe-left));
   /*
    * `100%` of #root, not `100svh`. The two are normally the same, but where
    * the visual and layout viewports disagree — an embedded pane, a desktop

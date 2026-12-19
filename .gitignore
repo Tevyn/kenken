@@ -26,5 +26,8 @@ dist-ssr
 .vercel
 .env*
 
-# Android (Capacitor native project lives on the android-capacitor branch)
-android/
+# Android release signing. The upload keystore and its passwords never go in
+# git: see docs/ANDROID.md for where they live instead.
+*.jks
+*.keystore
+android/keystore.properties

@@ -13,7 +13,8 @@
   justify-content: center;
   gap: var(--sp-6);
   min-height: 100%;
-  padding: var(--sp-6) var(--sp-4);
+  padding: calc(var(--sp-6) + var(--safe-top)) calc(var(--sp-4) + var(--safe-right))
+    calc(var(--sp-6) + var(--safe-bottom)) calc(var(--sp-4) + var(--safe-left));
   container-type: inline-size;
 }
 
