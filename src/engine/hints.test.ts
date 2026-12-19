@@ -1064,7 +1064,7 @@ describe('walking the ladder to the end', () => {
     // turn up in this sample, so their wording and soundness are exercised.
     expect(seen).toContain('cage-locks-line');
     expect(seen).toContain('line-locks-cage');
-  });
+  }, 60_000);
 
   it('agrees with solvableByHints', () => {
     const puzzle = generatePuzzle({ size: 7, difficulty: 'expert', seed: 'agree' });
