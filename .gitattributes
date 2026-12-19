@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Windows batch files need CRLF to run reliably (android/gradlew.bat).
+*.bat text eol=crlf
