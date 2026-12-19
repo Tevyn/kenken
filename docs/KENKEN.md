@@ -556,6 +556,32 @@ Notes on the table:
   against real solve-time/playtest data rather than treating these numbers
   as fixed truth.
 
+### 4.3 What the app actually does (Dec 2026 audit)
+
+Measured across 30–60 generated puzzles per size and tier before the change:
+easy through hard were always solvable by propagation alone, but **expert at
+6×6 and up usually needed a guess** — on 9×9, 26 of 30 accepted expert
+puzzles had non-zero solver effort, and the score band rewarded that, because
+guessing is what pushed a score past 40. That made expert a different _kind_
+of puzzle (trial and error) rather than a harder one, and left the hint ladder
+nothing to say. The generator now enforces, for every tier:
+
+1. **No guessing.** `solve(..., { guess: false })` stops after the root
+   propagation and reports `needsGuess` when it cannot finish; such candidates
+   are rejected with no search run, which also made generation 4–5× faster at
+   9×9 expert. Only the third, insurance-only round may fall back to a
+   guess-needing puzzle, so a pathological seed degrades rather than throws.
+2. **Expert needs advanced logic.** `SolveStats.deepRounds` counts the root
+   propagation's productive passes of the locked-candidate rules (D1/D2 —
+   cage confinement, a line forcing a digit into a cage). Expert requires at
+   least 1 at 4×4–5×5 and 2 at 6×6 and up; measured means are now ~0.9–1.9
+   for hard and ~2.5–3.3 for expert at 6×6+.
+3. **Tip can finish it.** Every accepted puzzle is played through the hint
+   ladder (`solvableByHints` in `hints.ts`); any it cannot finish is rejected.
+
+Measured afterwards (40 puzzles per size/tier): 100% logic-only and 100%
+finished by Tip; 9×9 expert median 208 ms, worst 489 ms (was 1,206 ms).
+
 ---
 
 ## 5. Sources

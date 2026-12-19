@@ -132,6 +132,37 @@
 }
 
 /*
+ * A tip: the strategy's name, the conclusion, and why it holds. The block takes
+ * the tile-padding inset the bare sentence used to (see `.kk-hint-menu__text`),
+ * so the sentence inside it drops its own. Focusable as a whole (`tabIndex` in
+ * the markup), so its outline is suppressed like the combination list's.
+ */
+.kk-tip {
+  padding: 0 var(--sp-2) var(--sp-2);
+  outline: none;
+}
+
+.kk-tip .kk-hint-menu__text {
+  padding: 0;
+}
+
+/* The strategy's name reads as the panel heading does (§7): 13px, muted. */
+.kk-tip__title {
+  margin: 0 0 var(--sp-1);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* The lesson. Body ink, a touch smaller than the conclusion it supports. */
+.kk-tip__explain {
+  margin: var(--sp-2) 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+/*
  * The combination list. It replaces the tiles the same way the tip prose does,
  * so it takes the same tile-padding inset (see `.kk-hint-menu__text`) on the
  * sides it has to itself. Focusable as a whole (`tabIndex` in the markup) so a

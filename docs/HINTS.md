@@ -184,16 +184,27 @@ what "cage splitting" does) is deliberately **out of scope**; see §10.
 
 ## 4. Explanation templates and worked examples
 
-Every hint carries two strings:
+Every hint carries three strings, and the Tip panel shows all three — the name
+small and muted above, the conclusion, then the reason:
 
 - `text` — player-facing, and **one short clause**. No technique jargon, no
   "because" tail, no arithmetic shown, and no per-cell `row R, column C`
   co-ordinates. The highlight (§5) is what says _where_; a sentence that repeats
   it in words only competes with it. No terminal full stop — these are labels,
   not prose.
-- `secondary` — the technique's proper name, shown smaller/dimmer, so a player
-  who wants to learn the vocabulary can. e.g. `"Hidden single"`. This is
-  unchanged, and is the only place a technique is ever named.
+- `secondary` — the technique's proper name, e.g. `"Hidden single"`, shown as
+  the tip's heading so a player picks up the vocabulary.
+- `explain` — **why the step holds, on this board**, in one or two plain
+  sentences: the clue read as words ("two cells that multiply to 12"), the
+  line, and for the row/column totals the subtraction itself
+  (`28 − 27 = 1`). This is the lesson: the point of Tip is that the player can
+  find the next step of this kind alone. Degenerate results carry one too
+  (empty for `solved`).
+
+> **Revision (Dec 2026).** Tip originally showed `text` alone, on the theory
+> that technique names and reasons were jargon. In practice a one-clause answer
+> told the player _what_ but never _how_, so Tip could not teach a strategy.
+> `text` keeps its terse voice; the teaching lives in `explain` beneath it.
 
 Every technique uses one of these shapes:
 
@@ -353,7 +364,8 @@ text:      "This cell has to be {digit}"
 secondary: "{Row|Column} total (innie)"
 ```
 
-The arithmetic is deliberately not shown. It is the one place this hurts — the
+(Superseded: `explain` now shows the arithmetic — see the revision note at the
+top of §4.) The arithmetic is deliberately not shown in `text`. It is the one place this hurts — the
 sum _is_ the teaching — but a player who wants the name of the trick has
 `secondary`, and the highlight bands the unit and outlines the covering cages,
 which is the whole picture minus the addition.
@@ -704,14 +716,14 @@ No arm means "armed": `shown` says only that a sentence is on screen and a
 highlight is on the board, so dropping the phase can never lose the player
 anything.
 
-| Event                               | From                | To                   | Effect                                                                                                                          |
-| ----------------------------------- | ------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| choose Tip                          | any                 | `shown` or `message` | run `findHint`                                                                                                                  |
+| Event                               | From                | To                   | Effect                                                                                                                            |
+| ----------------------------------- | ------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| choose Tip                          | any                 | `shown` or `message` | run `findHint`                                                                                                                    |
 | choose Number                       | any                 | `idle`               | run `findNextNumber`; on a hit `APPLY_HINT` writes the one cell, on a miss `revealHint` writes one from `puzzle.solution` instead |
-| choose Correctness                  | any                 | `idle`               | the check speaks about the whole board, so it takes it over; the panel writes its own sentence and does not consult `HintPhase` |
-| close the panel                     | `shown` / `message` | `idle`               | closing drops the phase, so the highlight lives and dies with the open panel                                                    |
-| `DIGIT` / `ERASE` / `UNDO` / `REDO` | any                 | `idle`               | the board changed; the hint is stale                                                                                            |
-| `NEW_PUZZLE` / `RESET`              | any                 | `idle`               | also clear `recent`                                                                                                             |
+| choose Correctness                  | any                 | `idle`               | the check speaks about the whole board, so it takes it over; the panel writes its own sentence and does not consult `HintPhase`   |
+| close the panel                     | `shown` / `message` | `idle`               | closing drops the phase, so the highlight lives and dies with the open panel                                                      |
+| `DIGIT` / `ERASE` / `UNDO` / `REDO` | any                 | `idle`               | the board changed; the hint is stale                                                                                              |
+| `NEW_PUZZLE` / `RESET`              | any                 | `idle`               | also clear `recent`                                                                                                               |
 
 Closing the panel drops the phase with it: the board's highlight is tied to the
 open panel, not left behind for the player to clear by hand. It goes however the
@@ -1162,6 +1174,33 @@ one sentence — which is the actual product requirement.
 | `x-wing`                                                  | **Recommend against implementing at all.** X-Wing pays off in Sudoku because the box constraint creates the two-home structure it needs. KenKen has no boxes, cages are small and irregular, and cage-combination pruning kills most two-home patterns before an X-Wing could see them. On a 4×4–6×6 grid it is close to unreachable. If a puzzle is hard enough to need it, `reveal` is the better answer. |
 | Multi-unit cage splitting (2-row/3-row blocks, `2T`/`3T`) | The general form of innies/outies. Combinatorially much larger to search, and the explanation ("these two rows together add to 20…") is a real step up in difficulty. Single-unit innies/outies capture most of the value.                                                                                                                                                                                  |
 | Rule of `N!` (multiplicative unit total)                  | The multiplicative analogue of the row-sum rule. Mathematically valid, essentially never fires on generated puzzles because `÷` and `−` cages break the product chain. Skip.                                                                                                                                                                                                                                |
+
+### Promotion (Dec 2026)
+
+The stuck rate was instrumented as recommended below, and it was severe: on
+generated puzzles the Tier 1 ladder finished only 3 of 30 9×9 hard puzzles and
+filled 14% of their cells before running dry. The cause was less a missing
+technique than a missing feedback loop — eliminations were written to the
+player's marks but never fed back into `book`, so the ladder could only chain
+through placements. Three changes followed:
+
+1. **Trusted marks.** A cell's pencil marks become part of `book` when they
+   still contain that cell's answer (vetted against `puzzle.solution`), because
+   then every digit they leave out really is impossible. Marks that leave out
+   the answer are never used, and `findHint` reports them as a `mistake`
+   ("The notes here leave out the answer", secondary `Check your notes`) before
+   looking for a step.
+2. **`line-locks-cage`, `naked-set` and `hidden-set` are enabled.**
+   `line-locks-cage` also takes one more hop when the pruned combinations
+   narrow no cell of the cage directly: it reports the digits those
+   combinations now claim for one of the cage's _other_ lines (a cage
+   confinement that only exists because of the forcing).
+3. **The generator plays every accepted puzzle through Tip**
+   (`solvableByHints`) and rejects any the ladder cannot finish, and it no
+   longer accepts puzzles that need a guess at all (`docs/KENKEN.md`).
+
+Measured afterwards: every sampled puzzle at every size and tier is finished by
+following Tip from an empty board.
 
 ### Guidance if the ladder proves too short
 

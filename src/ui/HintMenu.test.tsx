@@ -127,17 +127,40 @@ describe('HintMenu', () => {
    * focus falls back to the body and the panel loses its keyboard flow - and
    * landing on the sentence is also what reads it out.
    */
-  it('focus follows the sentence in, and Escape is the way back out', async () => {
+  it('focus follows the tip in, and Escape is the way back out', async () => {
     const user = userEvent.setup();
     render(<HintMenuHarness text="Only 1 can go here in row 4" />);
 
     await user.click(trigger());
     await user.click(choice('Tip'));
-    expect(screen.getByText('Only 1 can go here in row 4')).toHaveFocus();
+    // The whole tip — name, sentence, reason — is one focus target, so a screen
+    // reader reads the lesson through in order.
+    const sentence = screen.getByText('Only 1 can go here in row 4');
+    expect(sentence.closest('.kk-tip')).toHaveFocus();
 
     // The tip screen has no focusable control of its own, so Escape closes it.
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the strategy name above the sentence and the reason below it', async () => {
+    const user = userEvent.setup();
+    render(
+      <HintMenuHarness
+        text="Only 1 can go here in row 4"
+        title="Hidden single"
+        explain="Row 4 needs a 1 somewhere, and every other cell in it is ruled out."
+      />,
+    );
+
+    await user.click(trigger());
+    await user.click(choice('Tip'));
+    const tip = screen.getByText('Only 1 can go here in row 4').closest('.kk-tip');
+    expect(tip?.textContent).toBe(
+      'Hidden single' +
+        'Only 1 can go here in row 4' +
+        'Row 4 needs a 1 somewhere, and every other cell in it is ruled out.',
+    );
   });
 
   it('Number writes its digit and closes', async () => {

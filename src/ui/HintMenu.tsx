@@ -6,6 +6,8 @@ import './HintMenu.css';
 
 interface ChoicesProps {
   text: string | null;
+  title: string | null;
+  explain: string | null;
   canCheck: boolean;
   canCombine: boolean;
   onCorrectness: () => number;
@@ -46,6 +48,8 @@ function verdictText(wrong: number): string {
  */
 function HintChoices({
   text,
+  title,
+  explain,
   canCheck,
   canCombine,
   onCorrectness,
@@ -78,9 +82,20 @@ function HintChoices({
     <>
       {screen.kind === 'combinations' ? (
         <CombinationList view={screen.view} setContent={setContent} />
-      ) : screen.kind !== 'choices' ? (
+      ) : screen.kind === 'game' ? (
+        /*
+         * A tip teaches as well as tells: the strategy's name above, the
+         * conclusion, then why it holds on this board. One focus target for all
+         * three, so a screen reader reads the lesson through in order.
+         */
+        <div className="kk-tip" ref={setContent} tabIndex={-1}>
+          {title ? <p className="kk-tip__title">{title}</p> : null}
+          <p className="kk-hint-menu__text">{text}</p>
+          {explain ? <p className="kk-tip__explain">{explain}</p> : null}
+        </div>
+      ) : screen.kind === 'own' ? (
         <p className="kk-hint-menu__text" ref={(element) => setContent(element)} tabIndex={-1}>
-          {screen.kind === 'own' ? screen.text : text}
+          {screen.text}
         </p>
       ) : (
         <div className="kk-hint-menu__choices">
@@ -222,6 +237,10 @@ export interface HintMenuProps {
   onOpenChange: (open: boolean) => void;
   /** The sentence the game currently has to offer, or null when it has none. */
   text: string | null;
+  /** The strategy's name, shown small above the sentence. */
+  title?: string | null;
+  /** Why the sentence holds on this board — the lesson in the tip. */
+  explain?: string | null;
   /** Whether the board has anything filled in for the check to judge. */
   canCheck: boolean;
   /** Whether a cell is selected, so a cage exists to list combinations for. */
@@ -253,6 +272,8 @@ export function HintMenu({
   open,
   onOpenChange,
   text,
+  title = null,
+  explain = null,
   canCheck,
   canCombine,
   onCorrectness,
@@ -278,6 +299,8 @@ export function HintMenu({
     >
       <HintChoices
         text={text}
+        title={title}
+        explain={explain}
         canCheck={canCheck}
         canCombine={canCombine}
         onCorrectness={onCorrectness}

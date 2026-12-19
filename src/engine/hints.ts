@@ -50,6 +50,7 @@ import { findInnies, findOuties, unitTotal } from './unitSums';
 import {
   cageLabel,
   colOf,
+  combinationText,
   rowOf,
   type Cage,
   type CellIndex,
@@ -429,11 +430,11 @@ function cageCombinationWhy(
       : `${lead} could be ${
           rawSets.length <= 3
             ? joinList(
-                rawSets.map((set) => digitList(set)),
+                rawSets.map((set) => combinationText(cage.op, set)),
                 'or',
               )
             : 'any of several sets of digits'
-        } — but only ${digitList(multiset)} still fit with the rest of the board.`;
+        } — but only ${combinationText(cage.op, multiset)} still fits with the rest of the board.`;
   return { why, arrangedByCage: arrangements.length === 1 };
 }
 
@@ -936,7 +937,7 @@ const detectLineLocksCage: Detector = (ctx) => {
             ? ruledOutHere(gone)
             : `${digitList(gone)} cannot go in these cells`,
           `${capitalize(unitKind(key, ctx.size))} forces a cage`,
-          `${lead}, and every way of doing that leaves out ${digitList(gone, 'or')} ${where}.`,
+          `${lead}. None of the ways it can do that puts ${digitList(gone, 'or')} ${where}.`,
           highlight,
           { kind: 'eliminate', cells: removals },
         ),

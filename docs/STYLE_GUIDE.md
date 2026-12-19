@@ -545,8 +545,10 @@ than to reintroduce a second hue.
 
 ## 6. Feedback and copy
 
-- **The hint panel** is the app's voice: one short sentence, plain English, no
-  technique names. It floats over the action row rather than sitting in the
+- **The hint panel** is the app's voice: one short sentence, plain English. A
+  tip adds two quieter lines around it — the strategy's name above, in the panel
+  heading style, and one or two sentences below on why the step holds — so it
+  teaches the technique as well as stating the result. It floats over the action row rather than sitting in the
   layout (§1.4), and focus moves onto the sentence as it arrives, which is what
   reads it aloud — a live region inside a dialog the reader has only just
   entered competes with the dialog's own announcement.

@@ -42,6 +42,20 @@ function TestGame() {
       : game.state.hint.kind === 'message'
         ? game.state.hint.message.text
         : null;
+  // The strategy's name, and the reason the step holds — what makes a tip
+  // teach rather than only tell.
+  const hintTitle =
+    game.state.hint.kind === 'shown'
+      ? game.state.hint.hint.secondary
+      : game.state.hint.kind === 'message' && game.state.hint.message.kind !== 'solved'
+        ? game.state.hint.message.secondary
+        : null;
+  const hintExplain =
+    game.state.hint.kind === 'shown'
+      ? game.state.hint.hint.explain
+      : game.state.hint.kind === 'message'
+        ? game.state.hint.message.explain
+        : null;
   return (
     <div>
       <Controls
@@ -95,6 +109,8 @@ function TestGame() {
             if (!open) game.dismissHint();
           },
           text: hintText,
+          title: hintTitle,
+          explain: hintExplain,
           canCheck: game.state.values.some((value) => value != null),
           canCombine: game.state.selected != null,
           onCorrectness: game.checkBoard,
@@ -220,8 +236,11 @@ describe('Board + Keypad + useGame integration', () => {
     await user.click(screen.getByRole('button', { name: 'Tip' }));
 
     expect(hintText(container)).toHaveTextContent('This cell has to be 2');
-    // No technique name: `secondary` is still on the type, and still not shown.
-    expect(container).not.toHaveTextContent('Given cell');
+    // The tip teaches: the strategy's name, and why the step holds.
+    expect(container.querySelector('.kk-tip__title')).toHaveTextContent('Given cell');
+    expect(container.querySelector('.kk-tip__explain')).toHaveTextContent(
+      /only one cell gives its answer away/,
+    );
     expect(cells.every((cell) => valueOf(cell) === null)).toBe(true);
   });
 

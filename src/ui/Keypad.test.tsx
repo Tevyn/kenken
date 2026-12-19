@@ -162,9 +162,7 @@ describe('Keypad', () => {
    * an entry. Everything else on the row stays live.
    */
   it('disables the keys named in completedDigits and leaves the rest active', () => {
-    const { rerender } = render(
-      <Keypad {...baseProps()} completedDigits={new Set([2, 4])} />,
-    );
+    const { rerender } = render(<Keypad {...baseProps()} completedDigits={new Set([2, 4])} />);
     expect(screen.getByRole('button', { name: 'Enter 2' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Enter 4' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Enter 1' })).toBeEnabled();

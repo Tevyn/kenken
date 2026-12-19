@@ -157,16 +157,29 @@ function App() {
 
   /*
    * The panel prints whatever the game last worked out, whichever choice asked
-   * for it — a hint, or the reason there was no number to place. `secondary` is
-   * deliberately not shown: the technique's proper name is still on the type,
-   * but naming it here would put jargon in front of a player who asked for a
-   * sentence.
+   * for it — a hint, or the reason there was no number to place — with the
+   * strategy's name above it and the reasoning below, so Tip teaches the
+   * technique rather than only announcing its result.
    */
   const hintText =
     game.state.hint.kind === 'shown'
       ? game.state.hint.hint.text
       : game.state.hint.kind === 'message'
         ? game.state.hint.message.text
+        : null;
+  // The strategy's name, and the reason the step holds — what makes a tip
+  // teach rather than only tell.
+  const hintTitle =
+    game.state.hint.kind === 'shown'
+      ? game.state.hint.hint.secondary
+      : game.state.hint.kind === 'message' && game.state.hint.message.kind !== 'solved'
+        ? game.state.hint.message.secondary
+        : null;
+  const hintExplain =
+    game.state.hint.kind === 'shown'
+      ? game.state.hint.hint.explain
+      : game.state.hint.kind === 'message'
+        ? game.state.hint.message.explain
         : null;
 
   const newPuzzle = game.newPuzzle;
@@ -522,6 +535,8 @@ function App() {
             open: openMenu === 'hint',
             onOpenChange: handleHintOpenChange,
             text: hintText,
+            title: hintTitle,
+            explain: hintExplain,
             canCheck,
             canCombine,
             onCorrectness: game.checkBoard,
