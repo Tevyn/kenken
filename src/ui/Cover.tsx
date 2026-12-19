@@ -98,7 +98,7 @@ export function Cover({
     <div className="kk-cover">
       <div className="kk-cover__brand">
         <DifficultyIcon difficulty="hard" size={112} className="kk-cover__logo" />
-        <h1 className="kk-cover__title">KenKen</h1>
+        <h1 className="kk-cover__title">Cagey</h1>
       </div>
 
       {error && (

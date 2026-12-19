@@ -17,7 +17,7 @@ vi.mock('./engine', async (importOriginal) => {
 });
 
 const newGameButton = () => screen.getByRole('button', { name: 'New game' });
-const coverHeading = () => screen.queryByRole('heading', { name: 'KenKen' });
+const coverHeading = () => screen.queryByRole('heading', { name: 'Cagey' });
 
 /** Run the wizard end to end: open, pick a size, pick a difficulty. */
 async function startGame(

@@ -155,7 +155,7 @@ export function Board({
       <div
         className="kk-board"
         role="grid"
-        aria-label={`${size} by ${size} KenKen puzzle`}
+        aria-label={`${size} by ${size} puzzle`}
         aria-rowcount={size}
         aria-colcount={size}
         style={

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="KenKen">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Cagey">
   <!-- A rounded tile so the mark stays legible against any browser chrome. -->
   <rect width="24" height="24" rx="5" fill="#1d1b24"/>
   <!-- The Hard difficulty tile (src/ui/icons.tsx DifficultyIcon): a 4x4 grid
