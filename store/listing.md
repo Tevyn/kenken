@@ -24,45 +24,33 @@ Regenerate the icon and feature graphic with `npm run brand` (see
 Cagey: Math Logic Puzzles
 ```
 
-**Short description** (80 max, 77 used)
+**Short description** (80 max, 78 used)
 
 ```
-Number puzzles with a Tip that teaches you the strategy, not just the answer.
+Endless math cage puzzles you can play offline, from quick 3×3s to tough 9×9s.
 ```
 
 **Full description** (4000 max)
 
 ```
-Cagey is a number logic puzzle in the tradition of calcudoku and mathdoku. Fill the grid so every row and column uses each digit exactly once, and every outlined cage hits its target using its operation: add, subtract, multiply, or divide.
+Cagey is a number puzzle like sudoku with a bit more math. This version is completely offline and has unlimited puzzles: play on a plane, on the subway or anywhere else without signal.
 
-SIMPLE RULES, DEEP PUZZLES
-• Grids from 3×3 to 9×9
-• Four levels: Easy, Medium, Hard and Expert
-• Every puzzle has exactly one solution
-• Every puzzle can be solved by logic alone. No guessing, ever.
+How it works
+Fill the grid so that no digit repeats in any row or column. The digits in each outlined cage have to add, subtract, multiply or divide to make the number in its corner. If you've played calcudoku or mathdoku, you already know the rules.
 
-A TIP THAT TEACHES
-Stuck? Tip doesn't just hand you a number. It names the strategy that cracks the next step, shows you where on the board to look, and explains in plain language why it works:
-• Cage combinations: which digit sets can make a cage's target
-• Naked and hidden singles
-• Naked and hidden pairs, triples and quads
-• Innies and outies: using row and column totals
-• When a row forces a cage, and when a cage locks a row
-Play for a while and you'll find you don't need it.
+Pick your puzzle
+• Seven grid sizes, from 3×3 to 9×9
+• Easy, Medium, Hard and Expert at every size
+• A new puzzle whenever you want one
 
-WHEN YOU JUST WANT A NUDGE
-• Number: place one correct digit
-• Correctness: check what you've filled in so far
-• Combinations: list every way a cage can still be made
-
-CALM BY DESIGN
-• Untimed and unscored. Play at your own pace.
-• Pencil notes, with unlimited undo and redo
-• Optional auto-clearing of notes and auto-fill for one-cell cages
+Play your way
+• Pencil notes, undo and redo
+• Tips and other hints when you're stuck
 • Light and dark themes
-• Picks up exactly where you left off
+• No timer and no score
+• Your puzzle is saved as you go
 
-No ads. No accounts. No tracking. Works offline.
+No ads, no accounts and no tracking.
 ```
 
 **App category:** Game → Puzzle
@@ -117,8 +105,8 @@ is gained for a launch. You can add younger groups later.
 
 ---
 
-## Release notes, version 1.0.0
+## Release notes, version 1.0.1
 
 ```
-Welcome to Cagey! Grids from 3×3 to 9×9, four difficulty levels, and a Tip that teaches you the strategy behind every step.
+Welcome to Cagey! Endless number puzzles from 3×3 to 9×9, in four difficulty levels, all playable offline.
 ```
