@@ -49,6 +49,13 @@ const THEME_ICONS: Record<Theme, ComponentType<IconProps>> = {
  */
 const THEME_ICON = 26;
 
+/**
+ * Google Play requires the policy to be reachable from inside the app. The URL
+ * is absolute because the Android shell serves the bundle from its own host:
+ * leaving that host is what makes Capacitor open the browser.
+ */
+const PRIVACY_POLICY_URL = 'https://cagey.tevynbell.com/privacy.html';
+
 /** The gear button and the preferences it opens. */
 export function SettingsMenu({
   autoClearMarks,
@@ -198,6 +205,10 @@ export function SettingsMenu({
           </span>
         </label>
       </div>
+
+      <a className="kk-settings__link" href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer">
+        Privacy policy
+      </a>
     </Popover>
   );
 }

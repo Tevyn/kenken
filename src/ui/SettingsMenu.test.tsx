@@ -81,3 +81,19 @@ describe('SettingsMenu theme tiles', () => {
     expect(onThemeChange).toHaveBeenCalledWith('dark');
   });
 });
+
+describe('SettingsMenu privacy policy', () => {
+  // Google Play requires the policy to be reachable from inside the app.
+  it('links to the published policy, outside the running game', async () => {
+    const user = userEvent.setup();
+    render(<SettingsHarness />);
+    await openSettings(user);
+
+    const link = screen.getByRole('link', { name: 'Privacy policy' });
+    // Absolute: inside the Android app a relative URL would resolve to the
+    // app's own bundle instead of opening the browser.
+    expect(link).toHaveAttribute('href', 'https://cagey.tevynbell.com/privacy.html');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+});
