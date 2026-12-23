@@ -47,7 +47,7 @@ describe('SettingsMenu theme tiles', () => {
       expect(tile).not.toBeNull();
       const svg = tile?.querySelector('svg');
       expect(svg).not.toBeNull();
-      // Decorative: the label still names the control (§4.2).
+      // Decorative: the label still names the control.
       expect(svg).toHaveAttribute('aria-hidden', 'true');
       shapes.add(svg?.innerHTML ?? '');
     }
@@ -63,11 +63,11 @@ describe('SettingsMenu theme tiles', () => {
     const radio = screen.getByRole('radio', { name: 'Dark' });
     const tile = radio.closest('label') as HTMLElement;
     // The input is the tile's absolutely-positioned overlay, so it stays a
-    // sibling of both the glyph and the text - which is what the `~` underline
-    // selector and the full-tile tap target both depend on.
+    // sibling of both the glyph and the text - which is what the full-tile tap
+    // target and the tile's `:has(:checked)` ring both depend on.
     expect(radio.parentElement).toBe(tile);
     expect(tile.querySelector('svg')?.parentElement).toBe(tile);
-    expect(tile.querySelector('.kk-theme__text')?.parentElement).toBe(tile);
+    expect(tile.querySelector('.kk-control__label')?.parentElement).toBe(tile);
     expect(radio).toBeChecked();
   });
 

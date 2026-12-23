@@ -47,7 +47,7 @@ export interface ControlsProps {
  * popover.
  *
  * All three are the same bare stacked control the keypad's actions use — glyph
- * over grey label, no chrome (STYLE_GUIDE.md §4). Restart sits between the two
+ * over grey label, no chrome. Restart sits between the two
  * popovers because it belongs with New game: both start a puzzle over, and the
  * pair reads left to right from "this one again" to "a different one".
  */

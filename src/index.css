@@ -1,5 +1,5 @@
 /*
- * Design tokens — see docs/STYLE_GUIDE.md.
+ * Design tokens.
  *
  * Two tiers, and the split is the point:
  *
@@ -30,34 +30,47 @@
    * TIER 1 — ANCHORS.  light-dark(<light>, <dark>).  Swap here.
    * ================================================================ */
 
-  /* Neutrals. Off-white / off-black pages, greys between. */
-  --bg: light-dark(#f4f5f7, #121417);
-  --surface: light-dark(#ffffff, #1b1e23);
-  --surface-sunken: light-dark(#eceef1, #0d0f12);
-  --text: light-dark(#1c2128, #dde1e7);
-  --text-muted: light-dark(#5c6470, #949ba6);
-  --text-h: light-dark(#0d1117, #f0f3f7);
-  --border: light-dark(#d5d9e0, #2b2f36);
-  --border-strong: light-dark(#aeb5c0, #464c56);
+  /*
+   * Neutrals. Cool paper in light; warm charcoal in dark. The dark greys lean
+   * warm, never blue: a cool accent over cool greys left dark mode as one hue
+   * at several brightnesses.
+   */
+  --bg: light-dark(#f4f5f7, #161513);
+  --surface: light-dark(#ffffff, #211f1c);
+  --surface-sunken: light-dark(#eceef1, #0f0e0d);
+  --text: light-dark(#1c2128, #e9e5dc);
+  --text-muted: light-dark(#5c6470, #a8a196);
+  --text-h: light-dark(#0d1117, #f7f4ec);
+  --border: light-dark(#d5d9e0, #35322d);
+  --border-strong: light-dark(#aeb5c0, #4f4b43);
 
   /*
-   * One hue for every interactive and player-owned meaning: a lighter navy on
-   * the light page, a light blue on the dark one. Same token, two renderings,
-   * so no rule downstream has to know which theme it is in.
+   * One role for every interactive and player-owned meaning: navy ink on the
+   * light page, brass on the dark one. Same token, two renderings, so no rule
+   * downstream has to know which theme it is in.
    */
-  --accent: light-dark(#2f5596, #8ab4f0);
-  --accent-contrast: light-dark(#ffffff, #101318);
+  --accent: light-dark(#2f5596, #dcbc6c);
+  --accent-contrast: light-dark(#ffffff, #1b1810);
+
+  /*
+   * What the board's fills are mixed from. In light both are the accent. In
+   * dark the row, column and cage bands are plain warm grey, so the brass is
+   * left to the cursor alone, and the cursor's own brass is deeper than the
+   * ink so digits stay readable on top of it.
+   */
+  --band: light-dark(#2f5596, #d8cfbd);
+  --cursor: light-dark(#2f5596, #b2944c);
 
   /*
    * The board's heavy lines: cage borders and the outer edge. Grey in dark,
    * never near-white — at 9x9 a white structure turns the grid into a glowing
    * wireframe with the cells reading as holes.
    */
-  --cell-border-heavy: light-dark(#1c2128, #6b7480);
+  --cell-border-heavy: light-dark(#1c2128, #8a8274);
 
   /* Status. Not accents — the only two hues that break the monochrome. */
-  --danger: light-dark(#c0362c, #f08a80);
-  --success: light-dark(#1f7a45, #5fd08a);
+  --danger: light-dark(#c0362c, #ff8a7a);
+  --success: light-dark(#1f7a45, #7fca98);
 
   /* ================================================================
    * TIER 2 — DERIVED.  No literals below this line.
@@ -73,19 +86,25 @@
   --cell-border: var(--border-strong);
 
   /*
-   * The fill channel (docs/STYLE_GUIDE.md §5.1), weakest to strongest. The
+   * The fill channel, weakest to strongest. The
    * selected cell is always the strongest fill on the board: it is the
    * player's cursor and must never be outshone by a highlight it caused.
    */
-  --cell-line: color-mix(in oklab, var(--accent) 8%, var(--surface));
-  --cell-cage: color-mix(in oklab, var(--accent) 14%, var(--surface));
-  --cell-selected: color-mix(in oklab, var(--accent) 30%, var(--surface));
+  --cell-line: color-mix(in oklab, var(--band) 8%, var(--surface));
+  --cell-cage: color-mix(in oklab, var(--band) 14%, var(--surface));
+  --cell-selected: color-mix(in oklab, var(--cursor) 30%, var(--surface));
 
   /* Low-strength accent: "this is the current choice", without shouting. */
   --accent-soft: color-mix(in oklab, var(--accent) 14%, var(--surface));
 
+  /* A choice inside a panel, at rest (`.kk-tile`). A step off the panel. */
+  --tile-bg: color-mix(in oklab, var(--text) 5%, var(--surface));
+
+  /* Behind an open panel. Light enough that the board stays readable. */
+  --scrim: light-dark(#1c212240, #00000080);
+
   /*
-   * Hints share the accent hue (§5.2). They do not need one of their own: a
+   * Hints share the accent hue. They do not need one of their own: a
    * hint dims every uninvolved cell to `--hint-dim-opacity`, which nothing
    * else in the app does, so hint mode is unmistakable before colour is even
    * considered. Within it, geometry carries the distinction — selection is a
@@ -100,15 +119,9 @@
 
   /*
    * A popover is the board's own surface behind the board's own gridline, so it
-   * needs no colour of its own: it reads as another instance of the one object
-   * the page already has. What it used to be — a tinted surface, a hairline
-   * border and a lit top edge — was a second visual language for panels, and
-   * those three tokens are gone with it.
-   *
-   * The shadow is now the *whole* separation. There is no scrim dimming the
-   * page behind a panel any more and no heavy frame around it, so this is what
-   * says "in front of" — which is why it is three layers and deeper than it
-   * was: a tight contact shadow, a mid lift, and a wide ambient pool.
+   * needs no colour of its own. The shadow lifts it: a tight contact shadow, a
+   * mid lift, and a wide ambient pool. `--scrim` helps for every panel but the
+   * hint sheet, which has to leave the board alone and leans on this entirely.
    *
    * A shadow isn't a colour, but its *colour slots* are, so `light-dark()`
    * still reaches inside one. Dark pushes every layer harder: black over a
@@ -124,7 +137,7 @@
 
   /* ================================================================
    * SCALES.  Not colours, but the same rule applies: use a step, never
-   * an intermediate value (STYLE_GUIDE.md §1.5, §1.6).
+   * an intermediate value.
    * ================================================================ */
 
   --sp-1: 4px; /* icon-to-label, inside a key */
@@ -147,15 +160,16 @@
   --safe-left: env(safe-area-inset-left, 0px);
 
   /*
-   * One radius, held wherever anything is rounded at all: the controls, the
-   * popover panels, and the hint sheet's top edge. A slight round - a step under
-   * the 10px the controls used to carry - and the same value everywhere, so
-   * nothing reads as rounded to a different degree than its neighbour. The board
+   * Three radii, by size of thing: controls, the tiles inside a panel, and the
+   * panel around them. Nested corners need to grow outward to look parallel; one
+   * value at every size made a full-width sheet look sharp-cornered. The board
    * stays square-cornered (it *is* the puzzle, not a card holding one), and the
    * pills and the switch knob set their own shape (999px, 50%) - a full round is
    * not "a corner round" and does not answer to this.
    */
   --radius: 6px;
+  --radius-tile: 10px;
+  --radius-panel: 16px;
 
   /*
    * The width every zone lines up on. The header, the board and the controls
@@ -271,7 +285,7 @@ button {
 }
 
 /*
- * THE CONTROL BASE (STYLE_GUIDE.md §4).
+ * THE CONTROL BASE.
  *
  * One rule, held everywhere: the accent is the *ink* of anything you can
  * touch, and a control carries no chrome of its own. No border, no fill, no
@@ -356,6 +370,40 @@ button {
   font-weight: 600;
   line-height: 1;
   color: var(--text-muted);
+}
+
+/*
+ * A choice inside a panel: the glyph-over-label stack on a quiet slab. On the
+ * page a control is bare ink, but a panel is a short list of options, and bare
+ * glyphs adrift on a surface showed neither where one ended nor how much of it
+ * could be tapped. The current choice is ringed; `:has(:checked)` covers tiles
+ * that wrap a radio.
+ */
+.kk-tile {
+  width: 100%;
+  /* A grid item's auto minimum is its content; one long word must not widen its
+     column past its siblings'. */
+  min-width: 0;
+  min-height: 76px;
+  gap: var(--sp-2);
+  border-radius: var(--radius-tile);
+  background: var(--tile-bg);
+}
+
+.kk-tile .kk-control__label {
+  font-size: 13px;
+}
+
+.kk-control.kk-tile[aria-current='true'],
+.kk-tile:has(:checked) {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  text-decoration: none;
+}
+
+.kk-tile[aria-current='true'] .kk-control__label,
+.kk-tile:has(:checked) .kk-control__label {
+  color: var(--text);
 }
 
 /* Announced, never seen. */

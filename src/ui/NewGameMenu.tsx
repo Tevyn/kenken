@@ -10,19 +10,14 @@ import './NewGameMenu.css';
 const HEADING_ID = 'kk-newgame-heading';
 
 /**
- * The panel's title, the same on both steps, with an optional meta line under
- * it. The title alone no longer says which step you are on — step two used to
- * restate the chosen size in its heading — so the size moves to the meta line,
- * the same split-for-screen-readers form the app header uses (App.tsx §6.1).
- *
- * Step one has nothing chosen yet, so it passes no meta; the line is still
- * rendered, and reserved by CSS, so the title and the tiles under it sit at the
- * same height on both steps and the panel does not jump as the wizard advances.
+ * The panel's title, the same on both steps, with a meta line under it that
+ * says which step this is: what to pick, then the size that was picked, in the
+ * same split-for-screen-readers form the app header uses (App.tsx).
  */
-function StepHeader({ meta }: { meta?: ReactNode }) {
+function StepHeader({ meta }: { meta: ReactNode }) {
   return (
     <div className="kk-newgame__header">
-      <h2 className="kk-newgame__title" id={HEADING_ID}>
+      <h2 className="kk-popover__title" id={HEADING_ID}>
         New game
       </h2>
       <p className="kk-newgame__meta">{meta}</p>
@@ -74,13 +69,13 @@ function NewGameWizard({ size, difficulty, onStartGame }: WizardProps) {
   if (step === 'size') {
     return (
       <div className="kk-newgame__step">
-        <StepHeader />
+        <StepHeader meta="Choose a size" />
         <div className="kk-newgame__options">
           {SIZES.map((option) => (
             <button
               key={option}
               type="button"
-              className="kk-control kk-control--stack kk-newgame__option"
+              className="kk-control kk-control--stack kk-tile kk-newgame__option"
               aria-current={option === size ? 'true' : undefined}
               onClick={() => {
                 setPendingSize(option);
@@ -89,10 +84,10 @@ function NewGameWizard({ size, difficulty, onStartGame }: WizardProps) {
             >
               <GridIcon n={option} size={TILE_ICON} />
               {/*
-                The visible text is the accessible name (§4.2), so it is split
+                The visible text is the accessible name, so it is split
                 rather than replaced by an `aria-label`: "3×3" reads aloud as
                 "three times three", and the header's puzzle meta already
-                solves that with a hidden sibling (§6.1). Same trick, same
+                solves that with a hidden sibling. Same trick, same
                 wording, so the two places the app prints N×N agree.
               */}
               <span className="kk-control__label" aria-hidden="true">
@@ -127,7 +122,7 @@ function NewGameWizard({ size, difficulty, onStartGame }: WizardProps) {
           <button
             key={option}
             type="button"
-            className="kk-control kk-control--stack kk-newgame__option"
+            className="kk-control kk-control--stack kk-tile kk-newgame__option"
             aria-current={option === difficulty ? 'true' : undefined}
             onClick={() => onStartGame(pendingSize, option)}
           >

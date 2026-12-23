@@ -223,8 +223,7 @@ export function NewGameIcon(props: IconProps) {
  * The two sit side by side in the header, which is normally a reason to pick
  * unrelated glyphs — but they *are* related, and the pair is honest about it:
  * one starts a fresh puzzle, the other winds this one back to the start. Every
- * control in the app carries a visible label under its glyph (STYLE_GUIDE.md
- * §4.2), so the word does the naming and the glyph only has to say which
+ * control in the app carries a visible label under its glyph, so the word does the naming and the glyph only has to say which
  * family the action belongs to.
  *
  * Anticlockwise is the direction that means "back" here, the same way
@@ -332,7 +331,7 @@ export function TipIcon(props: IconProps) {
  * one. It carries `stroke="none"` because the inherited 2-unit stroke would
  * grow it back out over the lines around it.
  *
- * Square corners, no `rx`: the board takes no radius (STYLE_GUIDE.md §1.6),
+ * Square corners, no `rx`: the board takes no radius,
  * and it is also what keeps this from reading as `EraseIcon`'s rounded block.
  */
 export function NumberIcon(props: IconProps) {
@@ -418,7 +417,7 @@ export function CombinationsIcon(props: IconProps) {
  *
  * The rest follows the board rather than a generic grid glyph:
  *
- *   - In `DifficultyIcon` the outer square is the heaviest line (STYLE_GUIDE §5: "the board's
+ *   - In `DifficultyIcon` the outer square is the heaviest line ("the board's
  *     boundary always reads as the strongest line on the grid"). It is a
  *     constant 2 units at every n, which is also what keeps a 3x3 and a 9x9
  *     button looking like the same family — the frame carries nearly all of
@@ -435,7 +434,7 @@ export function CombinationsIcon(props: IconProps) {
  *     stroke rounds all four corners at radius 1.
  *
  * Everything is `stroke="currentColor"` by inheritance and `fill="none"` from
- * the shell, so the glyph is accent-blue ink like every other control (§4.1),
+ * the shell, so the glyph is accent-blue ink like every other control,
  * and `aria-hidden` like every other icon — the size/difficulty button that
  * hosts it carries the name.
  */
@@ -478,11 +477,11 @@ const OUTER_STROKE = 2;
  * difference at n=8/n=9 is the difference between a grid and a swatch.
  *
  * Opacity carries the weight hierarchy instead of width, because at 22px there
- * is nowhere below 1px left to go. §5 makes dividers `--border` while cage
+ * is nowhere below 1px left to go. The board makes dividers `--border` while cage
  * borders and the outline take `--structure`; an icon has one colour by
- * contract (§4.1), so the only honest translation of "a lighter token" is a
+ * contract, so the only honest translation of "a lighter token" is a
  * lighter alpha. 0.55 against the frame's solid ink is the same relationship,
- * and §2.4 explicitly exempts dividers from the 3:1 floor precisely so they
+ * and dividers are exempt from the 3:1 floor precisely so they
  * can be this quiet.
  *
  * Sub-pixel widths were tried first and rejected on screenshots at 22/24/28px;
@@ -509,7 +508,7 @@ const HAIRLINE = {
  * 0.45 duty means two cage borders one cell apart still leave 55% of the pitch
  * clear, which is what stops a heavily-caged board from closing up. The cap is
  * `OUTER_STROKE`: a cage border may reach the frame's weight but never exceed
- * it (§5). It hits that cap at n=3 and n=4, so at those sizes the glyph
+ * it. It hits that cap at n=3 and n=4, so at those sizes the glyph
  * deliberately runs **two** weights, not three — cage borders at outline
  * weight, dividers light. That is not a concession, it is what the board does:
  * `Cell.css` draws cage borders at `--cell * 0.045` while `Board.css` draws the
@@ -667,7 +666,7 @@ export function GridIcon({ n, ...props }: GridIconProps) {
  * true sentence about this engine, and 1-2-3-4 is the shortest way to draw it
  * four times running.
  *
- * The cage is tinted as well as outlined. §4.1 reserves fills for the board's
+ * The cage is tinted as well as outlined. The app reserves fills for the board's
  * own state, which is exactly the claim being made here — this is a picture of
  * a cage sitting on a board, drawn the way `--cell-cage` paints one. Outline
  * alone was tried first and the ramp did not survive it: at 32px a two-cell
@@ -675,7 +674,7 @@ export function GridIcon({ n, ...props }: GridIconProps) {
  * versions differ by a third of their mass.
  *
  * Everything else is the shared grid system — hairline dividers so the cells
- * stay countable under the cage, the frame heaviest and drawn last (§5), and
+ * stay countable under the cage, the frame heaviest and drawn last, and
  * square corners throughout.
  */
 const DIFFICULTY_ORDER = 4;
@@ -781,7 +780,7 @@ export function DifficultyIcon({ difficulty, ...props }: DifficultyIconProps) {
  * the whole thing into a wheel with an axle, and at a 22px render the junction
  * is where the ink pools first. The disc is stroked, never filled — a filled
  * sun is a solid blue dot at this size, indistinguishable from a bullet, and
- * §4.1 wants ink not chrome anyway.
+ * Controls are ink, not chrome, anyway.
  *
  * Shrinking the disc and lengthening the rays is the other tempting move and
  * the wrong one: past about r=3 the glyph stops being a sun and becomes a
@@ -846,8 +845,8 @@ export function ThemeDarkIcon(props: IconProps) {
  * The neck is 4 units and the foot 8, which keeps them apart at render size.
  * A shorter neck lets the round joins at the foot's ends swallow it and the
  * stand collapses into a single thick underline — which then reads as the
- * `aria-current` underline the style guide puts under the selected control in
- * a group (§4.1), inside the very popover where those underlines live.
+ * `aria-current` underline that sits under the selected control in
+ * a group, inside the very popover where those underlines live.
  */
 export function ThemeSystemIcon(props: IconProps) {
   return (

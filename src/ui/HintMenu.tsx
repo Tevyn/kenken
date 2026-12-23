@@ -107,13 +107,13 @@ function HintChoices({
             covered part of what it just said.
 
             Disabled on an empty board: there is nothing to judge, and the
-            choice removes its ink rather than gaining chrome (§4.2.1). Tip and
+            choice removes its ink rather than gaining chrome. Tip and
             Number both have something to say about a blank grid, so neither
             goes with it.
           */}
           <button
             type="button"
-            className="kk-control kk-control--stack kk-hint-menu__choice"
+            className="kk-control kk-tile kk-hint-menu__choice"
             disabled={!canCheck}
             onClick={() => setScreen({ kind: 'own', text: verdictText(onCorrectness()) })}
           >
@@ -124,14 +124,14 @@ function HintChoices({
             Combinations lists the digit sets the selected cell's cage could
             hold, so it needs a cage to talk about. Disabled with no selection,
             for the same reason Correctness is disabled on an empty board: the
-            choice loses its ink rather than gaining chrome (§4.2.1). It stays
+            choice loses its ink rather than gaining chrome. It stays
             open and shows its list, the way Tip stays open and shows its
             sentence — there is nothing to write on the board, so nothing to get
             out of the way of.
           */}
           <button
             type="button"
-            className="kk-control kk-control--stack kk-hint-menu__choice"
+            className="kk-control kk-tile kk-hint-menu__choice"
             disabled={!canCombine}
             onClick={() => {
               const view = onCombinations();
@@ -143,7 +143,7 @@ function HintChoices({
           </button>
           <button
             type="button"
-            className="kk-control kk-control--stack kk-hint-menu__choice"
+            className="kk-control kk-tile kk-hint-menu__choice"
             onClick={() => {
               onTip();
               setScreen({ kind: 'game' });
@@ -160,7 +160,7 @@ function HintChoices({
           */}
           <button
             type="button"
-            className="kk-control kk-control--stack kk-hint-menu__choice"
+            className="kk-control kk-tile kk-hint-menu__choice"
             onClick={() => {
               onNumber();
               onClose();
@@ -184,7 +184,7 @@ function HintChoices({
  * The list is a focus target of its own (`tabIndex={-1}`), like the tip
  * sentence, so pressing the choice does not orphan focus on the body. Ruled-out
  * lines carry both a strike-through and a spoken "(ruled out)" tail, so the
- * distinction never rests on colour alone (STYLE_GUIDE.md §2.4).
+ * distinction never rests on colour alone.
  *
  * The possible and ruled-out combinations are two separate grids so the struck
  * ones always begin a fresh row: no row mixes the two, and each grid restarts
@@ -263,10 +263,9 @@ export interface HintMenuProps {
  * Number choice, which writes a digit outright; Combinations is the second,
  * listing the ways the selected cell's cage could be filled.
  *
- * The panel is a bottom sheet (`animated`, styled in HintMenu.css): it rises
- * from the bottom of the viewport, the width of the content column, over the
- * controls it belongs with — Undo, Redo, Notes and the digit row, all unusable
- * while a modal panel is open anyway.
+ * The panel is a bottom sheet at every width (HintMenu.css), over the controls
+ * it belongs with — Undo, Redo, Notes and the digit row, all unusable while a
+ * modal panel is open anyway — and it never dims the board it is talking about.
  */
 export function HintMenu({
   open,
@@ -285,7 +284,7 @@ export function HintMenu({
     <Popover
       label="Hint"
       className="kk-hint-menu"
-      animated
+      panelClassName="kk-hint-panel"
       trigger={
         <>
           <HintIcon size={22} />

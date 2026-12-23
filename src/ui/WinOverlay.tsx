@@ -16,13 +16,12 @@ export interface WinOverlayProps {
 }
 
 /**
- * The success screen: a translucent layer that fades over the whole page once
- * the board's finish animation has played out, with the congratulation and the
- * two moves that follow held in a column no wider than the board itself.
+ * The success screen: a card over the dimmed page once the board's finish
+ * animation has played out, with the congratulation and the two moves that
+ * follow. The finished grid stays visible around it.
  *
- * It is not a `PopoverPanel`. The panels float as cards over a shield that
- * paints nothing, whereas this is the dimming layer itself — a full-screen wash
- * the finished board shows faintly through. So the modal mechanics it needs —
+ * It is not a `PopoverPanel`: nothing was pressed to open it, so it is centred
+ * on the board rather than rising from a control. The modal mechanics it needs —
  * announce on open, dismiss on Escape or an outside press — are its own, and it
  * deliberately does not trap focus; nothing opens over the top of it.
  *
@@ -87,12 +86,16 @@ export function WinOverlay({ visible, onMenu, onNewGame, onDismiss }: WinOverlay
         </h2>
 
         <div className="kk-win__actions">
-          <button type="button" className="kk-control kk-control--stack" onClick={onMenu}>
+          <button type="button" className="kk-control kk-control--stack kk-tile" onClick={onMenu}>
             <HamburgerIcon size={22} />
             <span className="kk-control__label">Menu</span>
           </button>
 
-          <button type="button" className="kk-control kk-control--stack" onClick={onNewGame}>
+          <button
+            type="button"
+            className="kk-control kk-control--stack kk-tile"
+            onClick={onNewGame}
+          >
             <NewGameIcon size={22} />
             <span className="kk-control__label">New game</span>
           </button>

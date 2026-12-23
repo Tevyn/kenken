@@ -82,7 +82,7 @@ describe('HintMenu', () => {
     expect(screen.getByText('The marked cell is incorrect')).toBeInTheDocument();
   });
 
-  /* Nothing filled in is nothing to judge. §4.2.1: the choice loses its ink. */
+  /* Nothing filled in is nothing to judge. The choice loses its ink. */
   it('disables Correctness on an empty board, and only Correctness', async () => {
     const user = userEvent.setup();
     const onCorrectness = vi.fn(() => 0);
@@ -248,12 +248,12 @@ describe('HintMenu', () => {
         { text: '8 ÷ 4', possible: false },
       ],
     }));
-    const { container } = render(<HintMenuHarness onCombinations={onCombinations} />);
+    render(<HintMenuHarness onCombinations={onCombinations} />);
 
     await user.click(trigger());
     await user.click(choice('Combinations'));
 
-    const grids = container.querySelectorAll('.kk-combos__list');
+    const grids = document.querySelectorAll('.kk-combos__list');
     expect(grids).toHaveLength(2);
     // First grid is all possible, second is all ruled-out.
     expect(grids[0].querySelectorAll('.kk-combos__item')).toHaveLength(2);
@@ -261,7 +261,7 @@ describe('HintMenu', () => {
     expect(grids[1].querySelectorAll('.kk-combos__item--ruled-out')).toHaveLength(2);
   });
 
-  /* No selection, no cage to list. §4.2.1: the choice loses its ink. */
+  /* No selection, no cage to list. The choice loses its ink. */
   it('disables Combinations when nothing is selected', async () => {
     const user = userEvent.setup();
     const onCombinations = vi.fn(() => null);

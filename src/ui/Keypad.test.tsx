@@ -102,7 +102,7 @@ describe('Keypad', () => {
   });
 
   /*
-   * A knowing exception to §4.2: no text label under the glyph, so the name
+   * A knowing exception: no text label under the glyph, so the name
    * comes from `aria-label`. The shortcuts it carried as an action button
    * follow it onto the digit row.
    */

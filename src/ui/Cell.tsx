@@ -3,8 +3,8 @@ import type { CellIndex } from '../engine/types';
 import './Cell.css';
 
 /**
- * This cell's part in the hint currently on screen, strongest first
- * (docs/HINTS.md §5): it carries the conclusion, supplies the reason, sits in a
+ * This cell's part in the hint currently on screen, strongest first:
+ * it carries the conclusion, supplies the reason, sits in a
  * highlighted row/column/cage, or is dimmed out of the way.
  */
 export type HintRole = 'focus' | 'support' | 'band' | 'dim';
@@ -108,12 +108,12 @@ export function Cell({
 
   const status = value != null ? `value ${value}` : 'empty';
   // Colour alone must not carry the highlight, so the role is named in the
-  // accessible name too (§5).
+  // accessible name too.
   const hintNote =
     hintRole === 'focus' ? ', hint focus' : hintRole === 'support' ? ', hint context' : '';
   /*
    * Both marks are red, and one cell can carry both, so the words are what
-   * separate them for a reader who cannot see the shapes (§9). `conflict` is
+   * separate them for a reader who cannot see the shapes. `conflict` is
    * the stronger claim — it holds against every solution — and is the one worth
    * saying when a cell is both.
    */

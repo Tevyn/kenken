@@ -1,5 +1,5 @@
 /*
- * The three-zone shell (STYLE_GUIDE.md §1.1): the header hugs the top, the
+ * The three-zone shell: the header hugs the top, the
  * controls are anchored to the bottom in the thumb zone, and the play zone
  * takes every pixel in between and centres the board in it.
  *
@@ -55,25 +55,38 @@
 
 /*
  * The answer to "what am I playing", not a status readout - the game is untimed
- * and unscored (STYLE_GUIDE.md §6.1), so this is the only state the header
- * carries. It takes `--text`, the same ink as a digit placed in a cell
- * (Cell.css `.kk-cell__value`): full strength rather than the muted grey it
- * used to wear, so it reads as the board's own numbers do rather than as a
- * quiet caption.
+ * and unscored, so this is the only state the header
+ * carries. Two lines on purpose: as one 24px line it wrapped on every phone and
+ * crowded the controls either side of it. The size leads, the difficulty
+ * captions it, and the pair stands as tall as the glyph-over-label controls.
  *
- * `flex: 1` centres it in the space the menu control and the toolbar leave, so
- * it sits between the two rather than crowding either. `min-width: 0` lets it
- * shrink instead of shoving the toolbar off a narrow screen.
+ * `flex: 1` centres it in the space the menu control and the toolbar leave.
+ * `min-width: 0` lets it shrink instead of shoving the toolbar off a narrow
+ * screen.
  */
 .kk-app__meta {
   flex: 1;
   min-width: 0;
   margin: 0;
   text-align: center;
-  font-size: 24px;
-  font-weight: 500;
   line-height: 1.2;
+}
+
+.kk-app__meta-size,
+.kk-app__meta-difficulty {
+  display: block;
+}
+
+.kk-app__meta-size {
+  font-size: 20px;
+  font-weight: 600;
   color: var(--text);
+}
+
+.kk-app__meta-difficulty {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 /*

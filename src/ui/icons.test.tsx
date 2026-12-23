@@ -219,7 +219,7 @@ describe('grid and theme icons', () => {
   });
 
   /*
-   * The glyphs render as accent ink and must inherit it (STYLE_GUIDE §4.1), so
+   * The glyphs render as accent ink and must inherit it, so
    * no child may name a colour of its own — a hardcoded `stroke` or `fill`
    * would survive into a theme it was not drawn for.
    *
@@ -423,7 +423,7 @@ describe('grid and theme icons', () => {
     });
 
     /*
-     * Three weights in one box, frame over cage over divider (§5): the frame is
+     * Three weights in one box, frame over cage over divider: the frame is
      * never beaten, and the cage never drops to the divider's.
      */
     it('keeps the cage between the divider and the frame', () => {

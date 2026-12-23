@@ -1,38 +1,28 @@
-/* Theme picker. One row like the switches below it: the label on the left,
-   the three choices on the right. */
+/* Theme picker: a label over three equal tiles, the full width of the panel. */
 .kk-theme {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: var(--sp-2);
-  margin: 0 0 var(--sp-4);
-  padding: 0;
-  border: 0;
+  margin: var(--sp-5) 0 var(--sp-3);
 }
 
 /* Matches the switch labels below it (`.kk-switch__text`) so every setting
    in the panel reads at the same weight. */
 .kk-theme__legend {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
   line-height: 1.2;
   color: var(--text);
 }
 
 .kk-theme__options {
-  display: flex;
-  gap: var(--sp-1);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
 }
 
-/*
- * No track, no pill. The tile is a blue glyph over a grey caption like every
- * other icon control in the app (`.kk-control--stack`), and the current choice
- * is underlined - which `.kk-control` cannot do here, because the state lives
- * on the nested input rather than on the label itself.
- */
 .kk-theme__option {
   position: relative;
-  flex: none;
 }
 
 /*
@@ -50,34 +40,15 @@
   cursor: pointer;
 }
 
-/*
- * The underline marks the word, never the glyph - same as the `aria-current`
- * treatment on a stacked button, where the decoration only ever lands on the
- * label's line box. Its colour is stated because the caption is grey now
- * (§4.2) and a grey underline would not read as "this is the current choice".
- */
-.kk-theme__input:checked ~ .kk-theme__text {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-  text-decoration-color: var(--accent);
-}
-
 .kk-theme__option:has(.kk-theme__input:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.kk-settings__setting {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-/* A second switch sits directly under the first; give the pair a little air so
-   the two rows don't crowd. */
+/* A hairline between rows, so each label is tied to its own switch across the
+   width of the panel. */
 .kk-settings__setting + .kk-settings__setting {
-  margin-top: var(--sp-2);
+  border-top: 1px solid var(--border);
 }
 
 /* Not a setting, so it sits under them in the quieter ink, still a full row to
@@ -85,9 +56,10 @@
 .kk-settings__link {
   display: flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
-  margin-top: var(--sp-2);
-  font-size: 15px;
+  margin: var(--sp-3) 0 calc(-1 * var(--sp-2));
+  font-size: 14px;
   color: var(--text-muted);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -113,14 +85,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
-  min-height: 44px;
+  gap: var(--sp-4);
+  min-height: 56px;
   cursor: pointer;
 }
 
 .kk-switch__text {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--text);
 }
 

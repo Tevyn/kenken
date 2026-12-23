@@ -37,8 +37,8 @@ const EMPTY_DIGITS: ReadonlySet<number> = new Set();
  * The action row plus the on-screen digit pad, so the game is fully playable
  * by touch.
  *
- * Every control here is bare blue ink on the page - no key, no border, no fill
- * (STYLE_GUIDE.md §4). That is what lets nine digits sit in one row on a 375px
+ * Every control here is bare accent ink on the page - no key, no border, no
+ * fill. That is what lets nine digits sit in one row on a 375px
  * phone: they are text, not boxes.
  *
  * The four actions carry a visible label under the glyph rather than relying
@@ -48,7 +48,7 @@ const EMPTY_DIGITS: ReadonlySet<number> = new Set();
  *
  * Erase is not one of them. It lives on the digit row as its last key, because
  * that is where the hand already is while entering values - so the row holds
- * `size + 1` keys and still stays exactly one row (§1.3).
+ * `size + 1` keys and still stays exactly one row.
  */
 export function Keypad({
   size,
@@ -149,7 +149,7 @@ export function Keypad({
           );
         })}
         {/*
-          A knowing exception to §4.2's "every icon action carries a visible
+          A knowing exception to the "every icon action carries a visible
           text label". Erase is a digit-row key, and an eraser on a digit pad
           is a universally-read glyph - Sudoku.com and Good Sudoku both put a
           bare one there. A label under it would have to be matched by labels

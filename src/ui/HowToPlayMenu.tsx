@@ -228,8 +228,8 @@ interface HowToPlayCarouselProps {
 
 /**
  * The rules as a swipeable carousel: one rule per page, a picture of it above
- * the words, dots that both count the pages and say which is showing, and a
- * previous/next arrow flanking the illustration. A page is reached by swiping
+ * the words, and a row beneath with previous/next arrows either side of dots that
+ * both count the pages and say which is showing. A page is reached by swiping
  * (touch or trackpad), by pressing a dot or an arrow, or with the arrow keys.
  * The previous arrow is absent on the first page; on the last, the next arrow
  * gives way to a "New 3×3" button that drops the reader straight into a game.
@@ -295,26 +295,27 @@ function HowToPlayCarousel({ onStartGame }: HowToPlayCarouselProps) {
 
   return (
     <div className="kk-howto" onKeyDown={onKeyDown}>
-      <h2 className="kk-howto__title" id={HEADING_ID}>
+      <h2 className="kk-popover__title" id={HEADING_ID}>
         How to play
       </h2>
 
-      <div className="kk-howto__dots" ref={dotsRef} role="group" aria-label="Steps">
-        {PAGES.map((_, i) => (
-          <button
-            key={i}
-            type="button"
-            className="kk-howto__dot"
-            aria-label={`Step ${i + 1} of ${PAGES.length}`}
-            aria-current={i === index || undefined}
-            onClick={() => goTo(i)}
-          />
+      <ol className="kk-howto__track" ref={trackRef} onScroll={onScroll}>
+        {PAGES.map((page, i) => (
+          <li key={i} className="kk-howto__page" aria-current={i === index || undefined}>
+            <div className="kk-howto__figure">{page.figure}</div>
+            <p className="kk-howto__caption">{page.caption}</p>
+          </li>
         ))}
-      </div>
+      </ol>
 
+      {/*
+        One row under the page: back, where you are, forward. The arrows used to
+        float either side of the picture, and on a phone they sat on top of the
+        wider ones.
+      */}
       <div
-        className={`kk-howto__viewport${atFirst ? ' kk-howto__viewport--first' : ''}${
-          atLast ? ' kk-howto__viewport--last' : ''
+        className={`kk-howto__footer${atFirst ? ' kk-howto__footer--first' : ''}${
+          atLast ? ' kk-howto__footer--last' : ''
         }`}
       >
         {/*
@@ -324,7 +325,7 @@ function HowToPlayCarousel({ onStartGame }: HowToPlayCarouselProps) {
         */}
         <button
           type="button"
-          className="kk-control kk-control--stack kk-howto__nav kk-howto__nav--prev kk-howto__prev"
+          className="kk-control kk-control--stack kk-howto__prev"
           onClick={onPrev}
           aria-hidden={atFirst || undefined}
           tabIndex={atFirst ? -1 : undefined}
@@ -333,25 +334,28 @@ function HowToPlayCarousel({ onStartGame }: HowToPlayCarouselProps) {
           <span className="kk-control__label">Back</span>
         </button>
 
-        <ol className="kk-howto__track" ref={trackRef} onScroll={onScroll}>
-          {PAGES.map((page, i) => (
-            <li key={i} className="kk-howto__page" aria-current={i === index || undefined}>
-              <div className="kk-howto__figure">{page.figure}</div>
-              <p className="kk-howto__caption">{page.caption}</p>
-            </li>
+        <div className="kk-howto__dots" ref={dotsRef} role="group" aria-label="Steps">
+          {PAGES.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              className="kk-howto__dot"
+              aria-label={`Step ${i + 1} of ${PAGES.length}`}
+              aria-current={i === index || undefined}
+              onClick={() => goTo(i)}
+            />
           ))}
-        </ol>
+        </div>
 
         {/*
-          Both live in the "next" slot at once, stacked, so leaving the last page
-          for the last can crossfade between them (HowToPlayMenu.css): the Next
-          arrow fades out over the slide, then the "New 3×3" button fades in once
-          it lands. The one that isn't showing is aria-hidden and untabbable so
-          only the visible control is reachable.
+          Both share the forward slot, stacked, so reaching the last page can
+          crossfade between them: Next fades out over the slide, then "New 3×3"
+          fades in once it lands. The one that isn't showing is aria-hidden and
+          untabbable so only the visible control is reachable.
         */}
         <button
           type="button"
-          className="kk-control kk-control--stack kk-howto__nav kk-howto__nav--next kk-howto__next"
+          className="kk-control kk-control--stack kk-howto__next"
           onClick={onNext}
           aria-hidden={atLast || undefined}
           tabIndex={atLast ? -1 : undefined}
@@ -361,7 +365,7 @@ function HowToPlayCarousel({ onStartGame }: HowToPlayCarouselProps) {
         </button>
         <button
           type="button"
-          className="kk-control kk-control--stack kk-howto__nav kk-howto__nav--next kk-howto__start"
+          className="kk-control kk-control--stack kk-howto__start"
           aria-label={`Start a new ${STARTER_SIZE} by ${STARTER_SIZE} game`}
           onClick={() => onStartGame(STARTER_SIZE, STARTER_DIFFICULTY)}
           aria-hidden={!atLast || undefined}

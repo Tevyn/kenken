@@ -102,7 +102,7 @@ export function Board({
   }, [puzzle, cageIds]);
 
   /**
-   * The highlight, flattened to one entry per cell. Precedence per §5:
+   * The highlight, flattened to one entry per cell. Precedence:
    * focus > support > row/column/cage band > dimmed.
    */
   const cellHints = useMemo<CellHint[] | null>(() => {

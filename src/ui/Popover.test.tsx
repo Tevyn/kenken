@@ -41,6 +41,18 @@ describe('Popover', () => {
     expect(screen.queryByRole('button', { name: /^Close/ })).not.toBeInTheDocument();
   });
 
+  /*
+   * The screens set `container-type`, which some engines treat as the containing
+   * block for `position: fixed`; inside one, a bottom sheet can land off-screen.
+   */
+  it('renders the panel outside the screen that opened it', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<PopoverHarness />);
+
+    await user.click(trigger());
+    expect(container).not.toContainElement(screen.getByRole('dialog'));
+  });
+
   it('Escape closes the panel and hands focus back to the trigger', async () => {
     const user = userEvent.setup();
     render(<PopoverHarness />);

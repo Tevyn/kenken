@@ -6,6 +6,9 @@ import { MenuIcon, ThemeDarkIcon, ThemeLightIcon, ThemeSystemIcon } from './icon
 import { Popover } from './Popover';
 import './SettingsMenu.css';
 
+/* The panel is named by its title. */
+const HEADING_ID = 'kk-settings-heading';
+
 export interface SettingsMenuProps {
   /** Whether entering a value also strips it from the row/column peers' notes. */
   autoClearMarks: boolean;
@@ -43,9 +46,8 @@ const THEME_ICONS: Record<Theme, ComponentType<IconProps>> = {
 };
 
 /**
- * A shade under the wizard's 32px tiles. These glyphs name a choice rather
- * than depict one — there is nothing in a sun to count — and three of them
- * across a panel that also holds a switch should not out-mass it.
+ * A shade under the wizard's 32px tiles: these glyphs name a choice rather than
+ * depict one, and there is nothing in a sun to count.
  */
 const THEME_ICON = 26;
 
@@ -90,6 +92,7 @@ export function SettingsMenu({
   return (
     <Popover
       label="Settings"
+      panelLabelledBy={HEADING_ID}
       trigger={
         trigger ?? (
           <>
@@ -102,20 +105,18 @@ export function SettingsMenu({
       open={open}
       onOpenChange={onOpenChange}
     >
+      <h2 className="kk-popover__title" id={HEADING_ID}>
+        Settings
+      </h2>
+
       {/*
-        Three bare choices over a real radio group: arrow-key navigation,
+        Three choices over a real radio group: arrow-key navigation,
         roving focus and the "3 of 3" announcement all come from the inputs,
         the same way the switch below is a real checkbox under paint.
-
-        The current one is marked with an underline rather than a filled pill -
-        a fill would read as chrome, and the accent now means ink (§4).
       */}
       {/* A `role="group"` div rather than a fieldset: a <legend> is never a
-          flex item, so it cannot share the row with the choices — this labels
-          the same radio group and lays the label out on the left. */}
+          flex item, so it cannot take part in this layout. */}
       <div className="kk-theme" role="group" aria-labelledby="kk-theme-label">
-        {/* Label sits on the left of the row, the choices on the right, so
-            Theme reads as one more setting in the list rather than a heading. */}
         <span className="kk-theme__legend" id="kk-theme-label">
           Theme
         </span>
@@ -123,12 +124,12 @@ export function SettingsMenu({
           {THEMES.map((option) => {
             const Icon = THEME_ICONS[option];
             return (
-              <label className="kk-control kk-control--stack kk-theme__option" key={option}>
+              <label className="kk-control kk-control--stack kk-tile kk-theme__option" key={option}>
                 {/*
                   Still the label's first child, still `inset: 0`, so it
                   covers the glyph as well as the word and the whole tile is
-                  one hit target. The glyph sits between it and the text, which
-                  the `~` underline selector is indifferent to.
+                  one hit target. The glyph sits between it and the text, and
+                  the tile rings itself off the checked input.
                 */}
                 <input
                   className="kk-theme__input"
@@ -139,7 +140,7 @@ export function SettingsMenu({
                   onChange={handleThemeChange}
                 />
                 <Icon size={THEME_ICON} />
-                <span className="kk-control__label kk-theme__text">{THEME_LABELS[option]}</span>
+                <span className="kk-control__label">{THEME_LABELS[option]}</span>
               </label>
             );
           })}

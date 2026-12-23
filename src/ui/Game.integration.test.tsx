@@ -128,9 +128,9 @@ function hintButton(): HTMLElement {
   return screen.getByRole('button', { name: 'Hint' });
 }
 
-/** The panel's sentence, whichever choice produced it. */
-function hintText(container: HTMLElement): Element | null {
-  return container.querySelector('.kk-hint-menu__text');
+/** The panel's sentence, whichever choice produced it. Panels render under `<body>`. */
+function hintText(): Element | null {
+  return document.querySelector('.kk-hint-menu__text');
 }
 
 /** The notes toggle: one button, `aria-pressed` tells you which way it is. */
@@ -229,16 +229,16 @@ describe('Board + Keypad + useGame integration', () => {
    */
   it('Tip explains a step and writes nothing', async () => {
     const user = userEvent.setup();
-    const { container } = render(<TestGame />);
+    render(<TestGame />);
     const cells = screen.getAllByRole('gridcell');
 
     await user.click(hintButton());
     await user.click(screen.getByRole('button', { name: 'Tip' }));
 
-    expect(hintText(container)).toHaveTextContent('This cell has to be 2');
+    expect(hintText()).toHaveTextContent('This cell has to be 2');
     // The tip teaches: the strategy's name, and why the step holds.
-    expect(container.querySelector('.kk-tip__title')).toHaveTextContent('Given cell');
-    expect(container.querySelector('.kk-tip__explain')).toHaveTextContent(
+    expect(document.querySelector('.kk-tip__title')).toHaveTextContent('Given cell');
+    expect(document.querySelector('.kk-tip__explain')).toHaveTextContent(
       /only one cell gives its answer away/,
     );
     expect(cells.every((cell) => valueOf(cell) === null)).toBe(true);
@@ -352,7 +352,7 @@ describe('Board + Keypad + useGame integration', () => {
 
   it('reports a wrong entry instead of a step, and points at the cell', async () => {
     const user = userEvent.setup();
-    const { container } = render(<TestGame />);
+    render(<TestGame />);
     const cells = screen.getAllByRole('gridcell');
 
     // Cell 0 is 1 in the solution; 2 is legal in its cage, so nothing else flags it.
@@ -361,7 +361,7 @@ describe('Board + Keypad + useGame integration', () => {
     await user.click(hintButton());
     await user.click(screen.getByRole('button', { name: 'Tip' }));
 
-    expect(hintText(container)).toHaveTextContent(/doesn’t fit|doesn't fit/);
+    expect(hintText()).toHaveTextContent(/doesn’t fit|doesn't fit/);
     expect(cells[0].className).toContain('kk-cell--hint-focus');
     expect(valueOf(cells[0])).toBe('2');
   });

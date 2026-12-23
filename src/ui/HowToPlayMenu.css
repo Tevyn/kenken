@@ -1,23 +1,12 @@
 /*
- * The rules panel — a swipeable carousel. The same board surface every popover
- * wears (Popover.css); the title, the dots, and the sliding track are all this
- * file adds.
+ * The rules panel — a swipeable carousel over a row of controls. The panel and
+ * its title are Popover.css; the track, the pictures and the row are here.
  */
 
 .kk-howto {
-  /*
-   * A definite width, not just a floor: the carousel's pages are each 100% of
-   * it, so it has to resolve to something for them to snap against. Comfortable
-   * for a picture over a sentence, and still capped by the panel's own
-   * `max-width`, so it never runs past the screen.
-   */
-  width: min(19rem, calc(100vw - 56px));
-  /*
-   * The height of the picture band, shared so the flanking arrows can centre on
-   * the illustration rather than on the whole page (which the caption makes
-   * taller, and by a different amount on each page).
-   */
-  --howto-figure-h: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
   /*
    * Roughly how long the track's smooth scroll takes to settle. The last page's
    * Next→"New 3×3" crossfade is timed against it: Next fades out over this span
@@ -26,43 +15,41 @@
   --howto-slide: 175ms;
 }
 
-/*
- * Titled like the new-game wizard, and for the same reason: this names a whole
- * panel rather than a group within one, so it takes the larger, darker dialog
- * title rather than the small grey section label.
- */
-.kk-howto__title {
-  margin: 0 0 var(--sp-3);
-  text-align: center;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-h);
+/* Equal side columns hold the dots in the true centre whichever controls show. */
+.kk-howto__footer {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  align-items: center;
+  /* The buttons carry their own padding; let the row use the panel's edge. */
+  margin: 0 calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2));
 }
 
 /*
- * The page indicator, and the page control both: each dot both counts a page
- * and, pressed, jumps to it. A generous invisible hit box around a small ink
- * dot — the swipe is the primary gesture, so the dots stay quiet — with the
- * current one in the accent, the app's one colour for "this is the choice".
+ * The page indicator, and the page control both: each dot counts a page and,
+ * pressed, jumps to it. A generous invisible hit box around a small ink dot —
+ * the swipe is the primary gesture, so the dots stay quiet.
  */
 .kk-howto__dots {
+  grid-area: 1 / 2;
   display: flex;
   justify-content: center;
-  gap: var(--sp-1);
-  margin: 0 0 var(--sp-3);
 }
 
 .kk-howto__dot {
   display: inline-flex;
+  flex: 0 1 30px;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  height: 44px;
   padding: 0;
   border: 0;
+  border-radius: var(--radius);
   background: transparent;
   cursor: pointer;
+}
+
+.kk-howto__dot:focus-visible {
+  outline-offset: -4px;
 }
 
 .kk-howto__dot::before {
@@ -78,85 +65,47 @@
 
 .kk-howto__dot[aria-current='true']::before {
   background: var(--accent);
-  transform: scale(1.2);
+  transform: scale(1.25);
 }
 
-/*
- * Holds the sliding rail and the two arrows that flank it. The arrows are
- * absolutely positioned against this box, so they never consume the track's
- * width — the pages stay a clean 100%, and the scroll maths that reads the
- * current page off the offset stays exact.
- */
-.kk-howto__viewport {
-  position: relative;
-}
-
-/*
- * Previous / next, and on the last page the "New 3×3" button that takes the
- * next arrow's place. Pinned to the sides and centred on the picture band (not
- * the page, whose caption pulls the middle down), so they sit in the whitespace
- * either side of every illustration rather than over it. Bare accent ink like
- * every control; the icon alone on the arrows, icon-over-label on the starter.
- */
-.kk-howto__nav {
-  position: absolute;
-  top: calc(var(--howto-figure-h) / 2);
-  transform: translateY(-50%);
-  z-index: 1;
-}
-
-.kk-howto__nav--prev {
-  left: 0;
-}
-
-.kk-howto__nav--next {
-  right: 0;
-}
-
-/*
- * The Back arrow is only absent in spirit on the first page — it stays mounted
- * and fades out over the slide, then back in on the way off, so it no longer
- * pops as the page changes. Same symmetric fade the Next arrow gets below.
- */
+/* Back stays mounted on the first page and fades, so it never pops. */
 .kk-howto__prev {
-  opacity: 1;
+  grid-area: 1 / 1;
   transition: opacity var(--howto-slide) ease;
 }
 
-.kk-howto__viewport--first .kk-howto__prev {
+.kk-howto__footer--first .kk-howto__prev {
   opacity: 0;
   pointer-events: none;
 }
 
 /*
- * The last page's Next arrow and its "New 3×3" replacement share the one "next"
- * slot, stacked, and crossfade between them so the swap no longer flickers
- * mid-slide. Leaving a page for the last: the arrow fades out over the slide's
- * length (no delay — it goes as the track moves), and the starter waits out that
- * same span before a quick fade in, so it only appears once the slide has
- * landed. Reversing the move plays it backwards. `pointer-events` follows the
- * fade so only the shown control is clickable; `aria-hidden` in the markup keeps
- * the hidden one off the keyboard and out of the a11y tree.
+ * Next and "New 3×3" share one slot and crossfade: the arrow goes as the track
+ * moves, and the starter waits out that span so it only appears once the slide
+ * has landed. `pointer-events` follows the fade so only the shown one is live.
  */
+.kk-howto__next,
+.kk-howto__start {
+  grid-area: 1 / 3;
+}
+
 .kk-howto__next {
-  opacity: 1;
   transition: opacity var(--howto-slide) ease;
 }
 
-.kk-howto__viewport--last .kk-howto__next {
+.kk-howto__footer--last .kk-howto__next {
   opacity: 0;
   pointer-events: none;
 }
 
-/* The starter's label is the one place a size is drawn rather than played. */
 .kk-howto__start {
-  font-size: 12px;
   opacity: 0;
   pointer-events: none;
+  white-space: nowrap;
   transition: opacity 0.15s ease;
 }
 
-.kk-howto__viewport--last .kk-howto__start {
+.kk-howto__footer--last .kk-howto__start {
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0.15s ease var(--howto-slide);
@@ -167,7 +116,7 @@
   .kk-howto__prev,
   .kk-howto__next,
   .kk-howto__start,
-  .kk-howto__viewport--last .kk-howto__start {
+  .kk-howto__footer--last .kk-howto__start {
     transition: none;
   }
 }
@@ -208,9 +157,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-3);
-  padding: 0 var(--sp-1);
-  box-sizing: border-box;
+  gap: var(--sp-4);
 }
 
 /*
@@ -223,7 +170,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--howto-figure-h);
+  /* The tallest picture, a 3x3 of `--mini-cell` plus its frame. */
+  min-height: 160px;
 }
 
 /* The two-board “either ordering works” figure: the pair, with a quiet = between. */
@@ -240,10 +188,11 @@
 
 .kk-howto__caption {
   margin: 0;
-  padding: 0 var(--sp-2);
+  max-width: 34ch;
   text-align: center;
-  font-size: 14px;
-  line-height: 1.45;
+  text-wrap: pretty;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--text);
 }
 
@@ -256,7 +205,7 @@
 .kk-mini {
   display: grid;
   grid-template-columns: repeat(var(--mini-cols), var(--mini-cell));
-  --mini-cell: 40px;
+  --mini-cell: 52px;
   background: var(--cell-bg);
   border: 2px solid var(--cell-border-heavy);
   overflow: hidden;

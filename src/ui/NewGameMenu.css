@@ -1,98 +1,48 @@
 /*
- * The trigger and the options are bare controls (`.kk-control`); everything
- * below is only what differs. The accent-filled trigger and the accent-soft
- * "current" pills are gone: a fill would read as chrome now that the accent
- * means ink (STYLE_GUIDE.md §4).
+ * The options are tiles (`.kk-tile`, index.css); everything below is only the
+ * layout around them.
+ *
+ * Both steps are two rows of equal tiles, so the panel keeps its height on the
+ * tap that advances the wizard and nothing moves under the finger.
  */
-
 .kk-newgame__step {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  /*
-   * No height floor. The steps do not have the same natural height - seven
-   * stacked size tiles are two rows, four difficulty tiles are one - and this
-   * used to carry a 124px floor to absorb most of that so the centre-placed
-   * panel barely moved on the tap that advances the wizard.
-   *
-   * The reserve was the wrong side of that trade. It bought ~13px less travel
-   * and cost a ~26px band of empty panel under the difficulty row, which read
-   * as a missing third row rather than as padding - the same complaint the
-   * original comment made about reserving step one's full height, just
-   * quieter. Sized to its contents, step two's tiles sit the same ~19px above
-   * the panel's edge that step one's do, and the two steps are the same panel
-   * with different contents rather than one padded to look like the other.
-   */
-  /* Let the size grid use the width the panel is allowed, not just 3 buttons'. */
-  min-width: min(17rem, calc(100vw - 56px));
+  gap: var(--sp-5);
 }
 
-/*
- * The panel's title, centred over the tiles. Unlike the other panels' section
- * labels — small grey text that names a group under it — this titles the whole
- * flow, so it is larger and darker (near the app's own H1 weight) and reads as
- * a dialog title. The same on both steps; the step is told by the meta line.
- */
 .kk-newgame__header {
   text-align: center;
 }
 
-.kk-newgame__title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-h);
-}
-
-/*
- * The chosen size on step two, in the header's puzzle-meta line (§6.1): grey,
- * small, under the title. Rendered on step one too but left empty, so `min-height`
- * holds the row and the title and tiles do not shift as the wizard advances.
- */
+/* What to pick, then the size that was picked: the header's puzzle-meta line,
+   grey and small, under the title. */
 .kk-newgame__meta {
   margin: var(--sp-1) 0 0;
-  min-height: 1.2em;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.2;
   color: var(--text-muted);
 }
 
+/*
+ * Seven sizes as 4 + 3. Eight half-width tracks rather than four, so the short
+ * row can start half a tile in and sit centred instead of leaving a hole.
+ */
 .kk-newgame__options {
   display: grid;
-  /* 4 + 3 across two rows: no lone button with half a panel beside it. */
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  /* Same gap as the toolbar's four stacked actions, which these now match. */
-  gap: var(--sp-1);
-}
-
-/*
- * Four across one row, not the 2x2 the text-only version used.
- *
- * Two columns of a 272px panel is a 134px tile holding a 32px glyph, and on
- * screen that is a wide slab with a small picture adrift in the middle of it -
- * the stack reads as a tile only while the tile is about as wide as the glyph
- * is tall. Four columns give exactly the size grid's 65px footprint, so the
- * two steps read as one panel that changed its contents rather than as two
- * differently-shaped panels.
- */
-.kk-newgame__options--difficulty {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--sp-2);
 }
 
 .kk-newgame__option {
-  /* Options sit in a grid, so they stretch rather than hug their contents. */
-  width: 100%;
-  /* A grid item's auto minimum is its content; "Medium" must not widen its
-     column past its three siblings' on a 375px screen. */
-  min-width: 0;
+  grid-column: span 2;
+  min-height: 84px;
 }
 
-/*
- * "The size you are playing now." The underline comes from `.kk-control`'s
- * `aria-current` rule; step two additionally has to read as *weaker* than step
- * one's, because it means "currently playing" rather than "just chosen".
- */
-.kk-newgame__options--difficulty .kk-newgame__option[aria-current='true'] {
-  text-decoration-color: var(--text-muted);
+.kk-newgame__options:not(.kk-newgame__options--difficulty) .kk-newgame__option:nth-child(5) {
+  grid-column: 2 / span 2;
+}
+
+.kk-newgame__options--difficulty .kk-newgame__option {
+  grid-column: span 4;
 }

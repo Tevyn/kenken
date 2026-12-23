@@ -5,6 +5,7 @@ import type {
   ReactNode,
   RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import './Popover.css';
 
 /** Anything that can hold focus inside a panel, in DOM order. */
@@ -40,14 +41,11 @@ export interface PopoverPanelProps {
    */
   anchorRef?: RefObject<HTMLElement | null>;
   /**
-   * Keep the panel mounted through an exit animation. Off by default: a panel
-   * just disappears on close. When on, the panel stays in the DOM after `open`
-   * goes false and carries `data-state="closing"` until its own CSS animation
-   * ends, then unmounts — so the stylesheet can slide it out. `data-state` is
-   * `"open"` the rest of the time, which is also what the entry animation runs
-   * on. Only the hint sheet uses this (HintMenu.css).
+   * Extra class on the panel and its shield, for per-panel styling. The panel is
+   * rendered under `<body>`, so a selector on its trigger's ancestors would
+   * never reach it.
    */
-  animated?: boolean;
+  panelClassName?: string;
   children: ReactNode;
 }
 
@@ -68,26 +66,27 @@ export function PopoverPanel({
   label,
   labelledBy,
   anchorRef,
-  animated = false,
+  panelClassName,
   children,
 }: PopoverPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   /*
    * Whether the panel is in the DOM, which lags `open` on the way out only when
-   * an exit animation has to finish first. Mount is immediate — the render-phase
-   * update below lands before this commit paints, so the entry-focus effect
-   * still finds the panel on the same commit `open` turned true. A non-animated
-   * panel ignores this entirely and keys off `open`.
+   * an exit animation has to finish first: the panel carries
+   * `data-state="closing"` until its own CSS animation ends, then unmounts.
+   * Mount is immediate — the render-phase update below lands before this commit
+   * paints, so the entry-focus effect still finds the panel on the same commit
+   * `open` turned true.
    */
   const [rendered, setRendered] = useState(open);
-  if (animated && open && !rendered) setRendered(true);
+  if (open && !rendered) setRendered(true);
   /*
    * Linger past the close only for a slide-out that will actually run. Where it
    * won't — a reader who asked for less motion, or a test with no `matchMedia`
    * — the panel is gone the moment `open` is, derived right here rather than
    * chased down through an effect.
    */
-  const show = animated ? open || (rendered && exitAnimates()) : open;
+  const show = open || (rendered && exitAnimates());
 
   /*
    * The panel's own slide-out is what unmounts it. A child's animation ending,
@@ -109,10 +108,10 @@ export function PopoverPanel({
    * arms only while a panel is actually mid-slide-out.
    */
   useEffect(() => {
-    if (!animated || open || !rendered || !exitAnimates()) return;
+    if (open || !rendered || !exitAnimates()) return;
     const timer = window.setTimeout(() => setRendered(false), 400);
     return () => window.clearTimeout(timer);
-  }, [animated, open, rendered]);
+  }, [open, rendered]);
   const wasOpen = useRef(false);
   /** Where focus was when the panel opened; the fallback when there is no anchor. */
   const returnTo = useRef<HTMLElement | null>(null);
@@ -241,31 +240,45 @@ export function PopoverPanel({
 
   if (!show) return null;
 
-  return (
+  const dataState = open ? 'open' : 'closing';
+  const extraClass = panelClassName ? ` ${panelClassName}` : '';
+
+  /*
+   * Under `<body>` rather than beside the trigger. The panel is `position:
+   * fixed`, and the screens around it set `container-type`, which some engines
+   * treat as the containing block for fixed descendants and some do not. Where
+   * they do, a sheet pinned to the bottom lands at the bottom of the *page*,
+   * off-screen whenever the board is taller than the viewport.
+   */
+  return createPortal(
     <>
       {/*
-        A press shield, not a backdrop. It paints nothing — the panel's own
-        shadow is what lifts it off the page, and dimming the board took the
-        puzzle away from a player who is still reading it — but it covers the
-        page so a press outside the panel closes it and does nothing else.
+        The scrim, and a press shield: it covers the page so a press outside the
+        panel closes it and does nothing else. The hint sheet's paints nothing
+        (HintMenu.css), because its answer is on the board behind it.
         Closing is handled by the document-level mousedown listener above, so
         this deliberately carries no handlers of its own.
       */}
-      <div className="kk-popover__shield" aria-hidden="true" />
+      <div
+        className={`kk-popover__shield${extraClass}`}
+        data-state={dataState}
+        aria-hidden="true"
+      />
       <div
         ref={panelRef}
-        className="kk-popover__panel"
+        className={`kk-popover__panel${extraClass}`}
         role="dialog"
         aria-modal="true"
         aria-label={labelledBy ? undefined : label}
         aria-labelledby={labelledBy}
-        data-state={open ? 'open' : 'closing'}
+        data-state={dataState}
         onKeyDown={onPanelKeyDown}
         onAnimationEnd={handleAnimationEnd}
       >
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
@@ -308,18 +321,17 @@ export interface PopoverProps {
   className?: string;
   /** Keyboard shortcut that opens this panel, advertised on the trigger. */
   triggerKeyShortcuts?: string;
-  /** Keep the panel mounted for a CSS exit animation. See `PopoverPanel`. */
-  animated?: boolean;
+  /** Extra class on the panel itself. See `PopoverPanel`. */
+  panelClassName?: string;
   children: ReactNode;
 }
 
 /**
- * A button plus the modal panel it opens, rendered next to it in the DOM.
+ * A button plus the modal panel it opens.
  *
- * Every panel is centred over the page. There used to be a second, anchored
- * placement that hung the panel off its trigger; both header popovers are big
- * enough that dangling one from a corner left it lopsided, so the choice is
- * now put where the player is already looking and the option is gone.
+ * On a phone every panel is a bottom sheet, the full width of the screen and in
+ * reach of the thumb. On anything wider it is a card centred near the top of the
+ * page (Popover.css).
  *
  * There is deliberately no close button. Every panel is dismissed the same two
  * ways — Escape, or a press outside — so a visible × was a third way that only
@@ -336,7 +348,7 @@ export function Popover({
   triggerClassName,
   className,
   triggerKeyShortcuts,
-  animated = false,
+  panelClassName,
   children,
 }: PopoverProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -371,7 +383,7 @@ export function Popover({
         label={label}
         labelledBy={panelLabelledBy}
         anchorRef={triggerRef}
-        animated={animated}
+        panelClassName={panelClassName}
       >
         {children}
       </PopoverPanel>

@@ -102,8 +102,7 @@ describe('NewGameMenu tiles', () => {
       render(<WizardHarness />);
       await openWizard(user);
 
-      // The name is the hidden sibling, not an aria-label over the top (§4.2,
-      // §6.1) - so the printed "9×9" is still there to look at.
+      // The name is the hidden sibling, not an aria-label over the top - so the printed "9×9" is still there to look at.
       const button = sizeButton(9);
       expect(button).not.toHaveAttribute('aria-label');
       expect(button).toHaveTextContent('9×9');

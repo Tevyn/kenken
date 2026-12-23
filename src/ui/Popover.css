@@ -16,110 +16,143 @@
 }
 
 /*
- * Every panel wears the board's own surface and the board's own line around it.
- * The line is the *gridline*, not the frame - 1px in `--cell-border`, exactly
- * what Cell.css draws between two cells. The frame weight (`--frame`, up to 4px
- * at 30rem) is right around a whole grid and far too heavy around a panel: it
- * read as a slab of ink with the content trapped inside it.
+ * Every panel wears the board's own surface and the board's own gridline.
  *
- * Corners take `--radius`, the one round the app holds everywhere it rounds
- * anything. The board stays square because it *is* the puzzle; a panel is a
- * card floating over it, so it rounds like every other card-like control. The
- * hint sheet rounds only its top two, where it meets the page (HintMenu.css).
+ * On a phone it is a bottom sheet: full width, flush to the bottom edge, its
+ * contents where the thumb already is. It used to be a card pinned near the top
+ * and sized to its contents, which left Settings ~190px wide on a 375px screen.
  *
- * Depth is now the shadow's job alone (index.css, `--shadow-popover`). The
- * panel used to sit on a dimmed page, which is a fine way to say "modal" and a
- * poor way to say "floating" - it darkened the puzzle the player was mid-way
- * through reading. The shield below still swallows the press; it just no
- * longer paints.
- *
- * `position: fixed` here resolves against `.kk-app`, not the viewport:
- * `container-type: inline-size` on that element applies layout containment,
- * which makes it the containing block for fixed descendants. `.kk-app` spans
- * the viewport, so the two coincide - but the shield is sized the same way
- * rather than assuming otherwise.
- *
- * Pinned a fixed distance from the top rather than centred, so a header popover
- * opens in the same spot whatever its content is tall enough to need. Settings
- * is short and the new-game wizard's first step is two rows of tiles taller,
- * and centring dropped the wizard ~34px down the page on the very tap that
- * advances it - the panel re-centred around its new, shorter self.
- *
- * `--popover-top` lands the panel just below where the play zone begins - the
- * top of the puzzle grid's region. That edge is layout-stable: the app's top
- * padding (`--sp-5`), the header (~56px, a single row of controls), and the
- * gap to the play zone (`--sp-5`) sum to ~104px whatever the viewport height,
- * because none of them grow with it - only the play zone does, downward. The
- * one value feeds both `top` and `max-height`, so the panel can't run off the
- * bottom of a short viewport as the offset is tuned.
- *
- * One panel opts out: the hint panel replaces this positioning wholesale
- * (HintMenu.css), hanging off its own trigger. The success screen is not a
- * popover at all — it fills the page as its own layer (WinOverlay.css).
+ * Rendered under `<body>` (Popover.tsx), so `fixed` means the viewport and
+ * percentages are of the screen.
  */
 .kk-popover__panel {
-  /* Under the status bar too, in the Android app (`--safe-top`, index.css). */
-  --popover-top: calc(116px + var(--safe-top));
+  /* The clear space inside the panel's edge, shared with anything that bleeds. */
+  --panel-pad: 20px;
   position: fixed;
-  top: var(--popover-top);
-  left: 50%;
-  transform: translateX(-50%);
+  inset: auto 0 0;
   z-index: 20;
-  /* Roomy enough for the seven-option size grid, never wider than the screen. */
-  min-width: min(15rem, calc(100vw - var(--sp-5)));
-  max-width: min(22rem, calc(100vw - var(--sp-5)));
-  /* A short viewport must scroll the panel rather than hide the bottom of it:
-     cap the height at everything below the pin, less an `--sp-5` bottom margin. */
-  max-height: calc(100% - var(--popover-top) - var(--sp-5) - var(--safe-bottom));
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  /* A short viewport scrolls the panel rather than hiding the top of it. */
+  max-height: calc(100% - var(--sp-5) - var(--safe-top));
   overflow-y: auto;
-  padding: var(--sp-4);
-  /*
-   * One step less underneath. Every panel ends in a control - a switch row, a
-   * grid of tiles, the win dialog's next move - and a control is a 44px touch
-   * box (STYLE_GUIDE.md 4.4) with its ink centred inside it. That slack reads
-   * as padding, so a full `--sp-4` under it stacked on top of ~7px the last
-   * row was already contributing and left every panel sitting low in its own
-   * box: 16px of clear space above the heading against 23-29px below the last
-   * control. The heading has no such slack - it is bare text hard against the
-   * padding - so the fix belongs on the side that has too much.
-   *
-   * The hint panel overrides `padding` outright and is unaffected (HintMenu.css).
-   */
-  padding-bottom: var(--sp-3);
+  overscroll-behavior: contain;
+  /* The sheet's surface runs under the gesture bar; its contents stop above. */
+  padding: var(--panel-pad) var(--panel-pad) calc(var(--panel-pad) + var(--safe-bottom));
   border: 1px solid var(--cell-border);
-  border-radius: var(--radius);
+  border-bottom: 0;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--cell-bg);
   color: var(--text);
-  /* The only thing lifting the panel off the page now, in both themes. */
   box-shadow: var(--shadow-popover);
+  animation: kk-sheet-in 0.24s ease-out;
+}
+
+.kk-popover__panel[data-state='closing'] {
+  /* `forwards` keeps it away until `animationend` unmounts it. A press on a
+     panel that is already leaving must not commit anything. */
+  animation: kk-sheet-out 0.2s ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes kk-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes kk-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
 }
 
 /*
- * Invisible, and deliberately so. It paints nothing - the panel's shadow says
- * "floating" without taking the board's colour away - but it still covers the
- * page, so a press aimed at anything behind an open panel closes the panel and
- * stops there. Without it, dismissing a panel would also select whatever cell
- * happened to be under the finger.
+ * Covers the page, so a press aimed at anything behind an open panel closes the
+ * panel and stops there rather than also selecting a cell.
  */
 .kk-popover__shield {
   position: fixed;
   inset: 0;
   /* One below the panel's own z-index, so it covers the page and nothing else. */
   z-index: 19;
+  background: var(--scrim);
+  animation: kk-scrim-in 0.24s ease-out;
+}
+
+.kk-popover__shield[data-state='closing'] {
+  opacity: 0;
+  transition: opacity 0.2s ease-in;
+}
+
+@keyframes kk-scrim-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /*
- * A panel's section label, and the same line as the header's puzzle meta
- * (STYLE_GUIDE.md §6.1): grey, 13px, sentence case. It used to be uppercase and
- * letter-spaced, which made a label louder than the choices under it. Now used
- * only for the settings panel's Theme legend — the section labels that titled
- * each panel are gone, and New Game's own title is larger and centred
- * (NewGameMenu.css).
+ * Room for a card. Pinned a fixed distance from the top rather than centred, so
+ * a panel opens in the same spot whatever its height: `--popover-top` is just
+ * under the header, which never changes height.
  */
-.kk-popover__heading {
+@media (min-width: 600px) {
+  .kk-popover__panel:not(.kk-hint-panel) {
+    --popover-top: calc(116px + var(--safe-top));
+    --panel-pad: var(--sp-5);
+    inset: var(--popover-top) 0 auto;
+    width: 26rem;
+    max-height: calc(100% - var(--popover-top) - var(--sp-5));
+    border-bottom: 1px solid var(--cell-border);
+    border-radius: var(--radius-panel);
+    animation-name: kk-card-in;
+  }
+
+  .kk-popover__panel:not(.kk-hint-panel)[data-state='closing'] {
+    animation-name: kk-card-out;
+  }
+}
+
+/* A phone on its side: no height to spare for lining up with the header. */
+@media (min-width: 600px) and (max-height: 600px) {
+  .kk-popover__panel:not(.kk-hint-panel) {
+    --popover-top: calc(var(--sp-4) + var(--safe-top));
+    max-height: calc(100% - var(--popover-top) - var(--sp-4) - var(--safe-bottom));
+  }
+}
+
+@keyframes kk-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes kk-card-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/*
+ * No movement for a reader who asked for less - but a token duration, not none,
+ * so `animationend` still fires (Popover.tsx keys the unmount off it).
+ */
+@media (prefers-reduced-motion: reduce) {
+  .kk-popover__panel,
+  .kk-popover__panel[data-state='closing'],
+  .kk-popover__shield {
+    animation-duration: 1ms;
+  }
+}
+
+/* The panel's name. One style for all of them. */
+.kk-popover__title {
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 600;
   line-height: 1.2;
-  color: var(--text-muted);
+  color: var(--text-h);
 }

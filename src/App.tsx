@@ -486,7 +486,10 @@ function App() {
         */}
         <p className="kk-app__meta">
           <span aria-hidden="true">
-            {game.state.puzzle.size}×{game.state.puzzle.size} {difficultyLabel}
+            <span className="kk-app__meta-size">
+              {game.state.puzzle.size}×{game.state.puzzle.size}
+            </span>{' '}
+            <span className="kk-app__meta-difficulty">{difficultyLabel}</span>
           </span>
           <span className="kk-sr-only">
             {`Playing ${game.state.puzzle.size} by ${game.state.puzzle.size}, ${game.state.puzzle.difficulty}`}
@@ -520,7 +523,7 @@ function App() {
       )}
 
       {/*
-        The play zone absorbs all the leftover height (STYLE_GUIDE.md §1.1), so
+        The play zone absorbs all the leftover height, so
         the board sits centred in whatever the header and controls leave.
       */}
       <main className="kk-app__play" aria-busy={loading || undefined}>

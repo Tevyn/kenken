@@ -41,7 +41,7 @@
 }
 
 /*
- * Hint highlighting (docs/HINTS.md §5). Like the conflict style below, these
+ * Hint highlighting. Like the conflict style below, these
  * are additive: a cell can be selected, wrong, and a hint's subject at once.
  * The tints step aside for the selected cell so the cursor is never lost, and
  * the focus ring survives regardless — colour alone never carries the message,
@@ -95,10 +95,10 @@
 /*
  * The panel's Number choice writes an ordinary, undoable entry - the only thing
  * that marks it out is the ink, and only until the player moves again. The text
- * channel, so the fill and the ring are both left to whatever else the cell is
- * (STYLE_GUIDE.md §5.1). The accent rather than green: it is the player's own
+ * channel, so the fill and the ring are both left to whatever else the cell is.
+ * The accent rather than green: it is the player's own
  * digit, entered on their behalf, not a verdict on it. Colour is not the only
- * channel (§9) - the cell names itself "filled in for you" to a reader.
+ * channel - the cell names itself "filled in for you" to a reader.
  */
 .kk-cell--placed .kk-cell__value {
   color: var(--accent);
@@ -111,7 +111,7 @@
  * Geometry, not fill or ring, and that is the whole point of it. The check's
  * verdict outlives the cursor and can still be on a cell the player has since
  * selected, or that a later hint has ringed, so it cannot afford to be in a
- * channel something else might want (STYLE_GUIDE.md §5.1). A corner mark takes
+ * channel something else might want. A corner mark takes
  * a channel nothing else on the board uses and is out-argued by nothing.
  *
  * Red, but not the conflict's red shape. The two claims are different sizes -
@@ -153,10 +153,10 @@
  * the one that should lead.
  *
  * Giving up the ring costs nothing elsewhere: fill, ring and text stay one
- * meaning each (STYLE_GUIDE.md §5.1), and a cell that is wrong, selected and a
+ * meaning each, and a cell that is wrong, selected and a
  * hint's focus now reads as all three without any channel being contested.
  * Colour is not alone in carrying this - the cell names itself `conflict` to a
- * screen reader, and the board's live region counts them (§9).
+ * screen reader, and the board's live region counts them.
  */
 .kk-cell--error .kk-cell__value {
   color: var(--danger);
@@ -177,6 +177,12 @@
   color: var(--text-muted);
   line-height: 1;
   pointer-events: none;
+}
+
+/* The cursor's fill is the strongest on the board, and muted ink sinks into it. */
+.kk-cell--selected .kk-cell__cage-label,
+.kk-cell--selected .kk-cell__mark:not(.kk-cell__mark--wrong, .kk-cell__mark--struck) {
+  color: var(--text);
 }
 
 .kk-cell__value {
@@ -291,7 +297,7 @@
 /*
  * A pencil digit that cannot go where it is written — a peer in the same row or
  * column already holds it. Recoloured to `--danger`, the board's one word for
- * "wrong" (STYLE_GUIDE §2.1), and nothing else: the same text channel the value
+ * "wrong", and nothing else: the same text channel the value
  * conflict uses, so a wrong note reads the same way a wrong value does.
  */
 .kk-cell__mark--wrong {

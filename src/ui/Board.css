@@ -22,7 +22,7 @@
 }
 
 /*
- * Sized by a board budget rather than a cell cap (STYLE_GUIDE.md §1.2). The
+ * Sized by a board budget rather than a cell cap. The
  * old `--cell` capped at 68px, so a 4x4 stopped at 280px inside a 351px column
  * and the keypad below it was visibly wider than the puzzle.
  *
