@@ -4,8 +4,8 @@ import { countSolutions, solvePuzzle } from './index';
 import type { Cage, Puzzle } from './types';
 
 /**
- * The verified-unique 4x4 from `docs/KENKEN.md` §1.6, whose uniqueness was
- * established there by exhaustive enumeration of all 576 order-4 Latin squares.
+ * The verified-unique 4x4 example, whose uniqueness was
+ * established by exhaustive enumeration of all 576 order-4 Latin squares.
  * A good independent check that the solver agrees with an exhaustive search.
  */
 const DOC_PUZZLE: Puzzle = {

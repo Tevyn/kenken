@@ -1,5 +1,5 @@
 /**
- * Public surface of the KenKen engine — see `docs/ENGINE_API.md`.
+ * Public surface of the KenKen engine.
  *
  * Module map:
  *   rng.ts         seeded PRNG (the only Math.random in the engine lives there)

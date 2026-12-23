@@ -1,5 +1,5 @@
 /**
- * The hint engine — see `docs/HINTS.md`.
+ * The hint engine.
  *
  * `findHint` finds the *easiest* deduction available from the player's grid,
  * explains it in plain English, says what to highlight, and carries the edit
@@ -14,7 +14,7 @@
  *    cell's answer has only struck digits that really are wrong, so each strike
  *    is a fact the ladder may build on — exactly as a person builds on their own
  *    pencil work. A list that has struck the answer is never trusted (it is
- *    reported instead, §8.2); reasoning from it would produce a false hint.
+ *    reported instead); reasoning from it would produce a false hint.
  *  - **Novelty.** Pencil marks *are* used to decide whether a sound conclusion
  *    is worth showing. A placement is offered only for an empty cell; an
  *    elimination only when it removes a digit the player can currently see.
@@ -22,8 +22,8 @@
  *    and the marks it writes make it stop firing.
  *
  * `puzzle.solution` is read in exactly four places, none of them deductive:
- * mistake detection (§8.2), vetting pencil marks before they are trusted, the
- * `reveal` escape hatch (§8.3), and `checkCorrectness`.
+ * mistake detection, vetting pencil marks before they are trusted, the
+ * `reveal` escape hatch, and `checkCorrectness`.
  *
  * Every hint also carries `explain`: one or two plain sentences on *why* the
  * step holds, worded for this board — the clue, the row, the arithmetic — so
@@ -82,7 +82,7 @@ export type TechniqueId =
   | 'x-wing'
   | 'reveal';
 
-/** Rank of each technique, ascending = easier. See `docs/HINTS.md` §3. */
+/** Rank of each technique, ascending = easier. */
 export const TECHNIQUE_RANK: Record<TechniqueId, number> = {
   'freebie-cage': 10,
   'last-cell-in-unit': 20,
@@ -137,7 +137,7 @@ export interface Hint {
   explain: string;
   highlight: HintHighlight;
   apply: HintApply;
-  /** Stable identity for the `recent` ring buffer. See §6.3. */
+  /** Stable identity for the `recent` ring buffer. */
   signature: string;
 }
 
@@ -159,7 +159,7 @@ export interface HintOptions {
 }
 
 /* ------------------------------------------------------------------ */
-/* Detector contract (§9.1)                                             */
+/* Detector contract                                                    */
 /* ------------------------------------------------------------------ */
 
 export interface DetectContext {
@@ -168,7 +168,7 @@ export interface DetectContext {
   values: Grid;
   /** Bitmask per cell, rules (A)+(B) fixpoint. Never derived from marks. */
   book: Int32Array;
-  /** Bitmask per cell, per §2. Used only for the novelty test. */
+  /** Bitmask per cell. Used only for the novelty test. */
   visible: Int32Array;
   /** Surviving combinations per cage, post-fixpoint. */
   combos: number[][][];
@@ -377,7 +377,7 @@ const ascending = (values: Iterable<number>): number[] =>
 const removedDigits = (cells: ReadonlyArray<{ digits: number[] }>): number[] =>
   ascending(cells.flatMap((e) => e.digits));
 
-/** §6.3. `digits` is the placed value(s) or the eliminated digits, sorted. */
+/** `digits` is the placed value(s) or the eliminated digits, sorted. */
 export function hintSignature(
   technique: TechniqueId,
   focus: readonly CellIndex[],
@@ -1130,7 +1130,7 @@ export function detectorFor(id: TechniqueId): Detector | undefined {
   return DETECTORS.find((spec) => spec.id === id)?.detect;
 }
 
-/** Techniques this build actually offers, ascending by rank. See §10. */
+/** Techniques this build actually offers, ascending by rank. */
 export const ENABLED_TECHNIQUES: readonly TechniqueId[] = [
   'freebie-cage',
   'last-cell-in-unit',
@@ -1153,7 +1153,7 @@ function activeDetectors(maxRank: number): TechniqueSpec[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* Selection (§6.2)                                                     */
+/* Selection                                                            */
 /* ------------------------------------------------------------------ */
 
 const chebyshev = (a: CellIndex, b: CellIndex, size: number): number =>
@@ -1202,7 +1202,7 @@ export function pickHint(hints: readonly Hint[], near: CellIndex | null, size: n
 }
 
 /* ------------------------------------------------------------------ */
-/* Degenerate-case wording (§8)                                         */
+/* Degenerate-case wording                                              */
 /* ------------------------------------------------------------------ */
 
 const SOLVED_RESULT: HintResult = {
@@ -1214,7 +1214,7 @@ const SOLVED_RESULT: HintResult = {
 
 const STUCK_RESULT: HintResult = {
   // "I can't find" rather than "there is no": a unique solution always exists,
-  // so this only ever means our ladder ran out. See §8.3.
+  // so this only ever means our ladder ran out.
   kind: 'stuck',
   text: "I can't find a next step here",
   secondary: 'No forced step',
@@ -1243,7 +1243,7 @@ function mistakeResult(wrong: readonly CellIndex[], revealCell: boolean): HintRe
   };
 }
 
-/** §8.2, for pencil marks: notes that have struck the cell's own answer. */
+/** For pencil marks: notes that have struck the cell's own answer. */
 function wrongNotesResult(cells: readonly CellIndex[], revealCell: boolean): HintResult {
   const explain =
     'Pencil marks should list every digit that could still go in a cell. Look at the row, column, and cage again and add back what is missing.';
@@ -1269,7 +1269,7 @@ function wrongNotesResult(cells: readonly CellIndex[], revealCell: boolean): Hin
 }
 
 /* ------------------------------------------------------------------ */
-/* findHint (§6.1)                                                      */
+/* findHint                                                             */
 /* ------------------------------------------------------------------ */
 
 /**

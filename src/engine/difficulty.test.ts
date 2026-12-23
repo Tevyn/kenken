@@ -25,7 +25,7 @@ describe('paramsFor', () => {
     for (let i = 1; i < caps.length; i++) {
       expect(caps[i]).toBeGreaterThanOrEqual(caps[i - 1]);
     }
-    // docs/KENKEN.md §3.3: never larger than 5 cells, even at 9x9.
+    // Never larger than 5 cells, even at 9x9.
     expect(Math.max(...caps)).toBeLessThanOrEqual(5);
     expect(Math.min(...caps)).toBeGreaterThanOrEqual(2);
   });
@@ -56,7 +56,7 @@ describe('paramsFor', () => {
   });
 
   it('follows the reference table for the small easy grids', () => {
-    // docs/KENKEN.md §4.2: 3x3 easy is +/x only; 4x4 and 5x5 easy add '-'.
+    // 3x3 easy is +/x only; 4x4 and 5x5 easy add '-'.
     expect(paramsFor(3, 'easy').allowedOps.sort()).toEqual(['*', '+']);
     expect(paramsFor(4, 'easy').allowedOps.sort()).toEqual(['*', '+', '-']);
     expect(paramsFor(5, 'easy').allowedOps.sort()).toEqual(['*', '+', '-']);
@@ -67,7 +67,7 @@ describe('paramsFor', () => {
   });
 
   it('weights tight operators down as the tier rises', () => {
-    // docs/KENKEN.md §4.1: '-' and '/' shrink a cage's candidate set, so more of
+    // '-' and '/' shrink a cage's candidate set, so more of
     // them makes a puzzle easier, not harder.
     const tight = (d: Difficulty) =>
       paramsFor(6, d).opWeights['-'] + paramsFor(6, d).opWeights['/'];
@@ -86,7 +86,7 @@ describe('freebieBounds', () => {
 
     expect(easy.min).toBeGreaterThan(medium.max);
     expect(medium.max).toBeGreaterThanOrEqual(hard.max);
-    // docs/KENKEN.md §4.2: hard and expert get no freebies at all.
+    // Hard and expert get no freebies at all.
     expect(hard).toEqual({ min: 0, max: 0 });
     expect(expert).toEqual({ min: 0, max: 0 });
 
@@ -127,7 +127,7 @@ describe('scoreBand and tierFromScore', () => {
 });
 
 describe('solverEffort', () => {
-  /** The exhaustively-verified 4x4 from `docs/KENKEN.md` §1.6. */
+  /** The exhaustively-verified 4x4 example. */
   const docPuzzle: Puzzle = {
     size: 4,
     difficulty: 'medium',

@@ -13,16 +13,14 @@
  *    plus structural features, so generation can accept or reject a candidate.
  *    The bands are non-overlapping, so `tierFromScore` is well defined.
  *
- * Relationship to `docs/KENKEN.md` §4.2 (which is explicitly flagged there as
- * an uncalibrated proposal):
+ * How the tiers are set:
  *
  *  - The per-tier table (max cage size, freebie counts, allowed operators) is
- *    followed where the doc specifies a value, and extrapolated in the same
- *    spirit for the size/tier combinations the doc leaves out (the app offers
- *    all 4 tiers at all 7 sizes).
- *  - `solverEffort()` implements the doc's `effort = B*3 + D*2` exactly.
- *  - The doc's *raw effort thresholds* are deliberately NOT used as the tier
- *    test. With the propagator from §3.1 actually implemented, the large
+ *    a starting proposal for the common sizes, extrapolated in the same
+ *    spirit to the rest (the app offers all 4 tiers at all 7 sizes).
+ *  - `solverEffort()` is `effort = B*3 + D*2`.
+ *  - *Raw effort thresholds* are deliberately NOT used as the tier
+ *    test. With full constraint propagation, the large
  *    majority of randomly generated puzzles at every size solve with zero
  *    guesses, so raw effort is 0 far too often to separate tiers; using it
  *    alone would make "expert" unreachable at small sizes and generation
@@ -30,9 +28,8 @@
  *    score alongside how much of the grid pure propagation gives away, which is
  *    both a better proxy for felt difficulty and something generation can
  *    actually steer.
- *  - Per §4.1 (candidate counting), '-' and '/' cages are *tightening*, so
- *    their weight goes DOWN as the tier goes up. (§2.3 of the doc claims the
- *    opposite; §4.1's argument is the principled one and is what is used here.)
+ *  - By candidate counting, '-' and '/' cages are *tightening*, so
+ *    their weight goes DOWN as the tier goes up.
  */
 
 import type { Difficulty, Op, Puzzle } from './types';
@@ -90,7 +87,7 @@ export function scoreBand(size: number, difficulty: Difficulty): [number, number
 }
 
 /**
- * Freebie ('=' cage) counts, following `docs/KENKEN.md` §4.2: hard and expert
+ * Freebie ('=' cage) counts: hard and expert
  * get none at all, medium at most a couple, easy a handful. The bands are
  * arranged so they never overlap for a given size, which makes the freebie
  * count an always-true structural signal of the requested tier.
@@ -114,8 +111,8 @@ export function freebieBounds(size: number, difficulty: Difficulty): { min: numb
 }
 
 /**
- * Max cells per cage. Matches `docs/KENKEN.md` §4.2 wherever the table gives a
- * value, and stays within its §3.3 advice to cap around 4-5 even at 9x9.
+ * Max cells per cage. Capped at 5 even at 9x9: combination lists
+ * grow fast with cage size, and generation time with them.
  */
 function maxCageSizeFor(size: number, difficulty: Difficulty): number {
   switch (difficulty) {
@@ -131,7 +128,7 @@ function maxCageSizeFor(size: number, difficulty: Difficulty): number {
 }
 
 /**
- * Allowed operators. §4.2: 3x3 easy is `+`/`x` only, 4x4 and 5x5 easy add `-`,
+ * Allowed operators: 3x3 easy is `+`/`x` only, 4x4 and 5x5 easy add `-`,
  * everything else uses all four.
  */
 function allowedOpsFor(size: number, difficulty: Difficulty): Op[] {
@@ -144,7 +141,7 @@ function allowedOpsFor(size: number, difficulty: Difficulty): Op[] {
 
 /**
  * Operator weights. Tight operators ('-', '/') dominate at easy and fade out
- * toward expert, per §4.1: they slash the candidate-combination count, which
+ * toward expert: they slash the candidate-combination count, which
  * makes a cage easier, not harder.
  */
 const OP_WEIGHTS: Record<Difficulty, Record<Op, number>> = {
@@ -156,7 +153,7 @@ const OP_WEIGHTS: Record<Difficulty, Record<Op, number>> = {
 
 /**
  * Cage-size distribution (index === cage size). Freebies are placed separately,
- * so index 1 is unused. Weights skew larger as the tier goes up, per §2.2/§4.1;
+ * so index 1 is unused. Weights skew larger as the tier goes up;
  * the shape is CanCan's `{2: 35%, 3: 35%, 4: 20%, 5: 5%}` pushed toward the
  * bigger end for hard/expert.
  */
@@ -186,8 +183,8 @@ export function paramsFor(size: number, difficulty: Difficulty): DifficultyParam
   }
   const maxCageSize = Math.min(maxCageSizeFor(size, difficulty), size * size);
   const weights = CAGE_SIZE_WEIGHTS[difficulty].slice(0, maxCageSize + 1);
-  // 5-cell cages are by far the biggest generation-latency cost at 8x8/9x9
-  // (docs/KENKEN.md §3.3): their combination lists are an order of magnitude
+  // 5-cell cages are by far the biggest generation-latency cost at 8x8/9x9:
+  // their combination lists are an order of magnitude
   // longer than a 4-cell cage's. Keep them as flavour, not as the norm.
   if (size >= 8 && weights.length > 5) weights[5] *= 0.4;
   const { min, max } = freebieBounds(size, difficulty);
@@ -206,7 +203,7 @@ export function paramsFor(size: number, difficulty: Difficulty): DifficultyParam
   };
 }
 
-/** `docs/KENKEN.md` §4.2: `effort = B*3 + D*2`. Zero when propagation suffices. */
+/** `effort = B*3 + D*2`. Zero when propagation suffices. */
 export function solverEffort(stats: SolveStats): number {
   return stats.guesses * 3 + stats.maxDepth * 2;
 }
@@ -236,7 +233,7 @@ export interface PuzzleMetrics {
  *
  * - `propagationCoverage` is "how much of the grid the cheap logic hands you",
  *   the single most reliable separator between tiers in practice.
- * - `effort` (the doc's B*3 + D*2) pushes a puzzle up when real search is
+ * - `effort` (B*3 + D*2) pushes a puzzle up when real search is
  *   needed; it is log-scaled because the first guess matters far more than the
  *   twentieth.
  * - Freebies, average cage size and the operator mix are the structural knobs

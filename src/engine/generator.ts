@@ -1,5 +1,5 @@
 /**
- * Puzzle generation pipeline (`docs/KENKEN.md` §2):
+ * Puzzle generation pipeline:
  *
  *   Latin square  ->  cage partition  ->  operators/targets  ->  uniqueness
  *
@@ -7,14 +7,14 @@
  * `{size, difficulty, seed}` always yields exactly the same puzzle.
  *
  * When a candidate is not uniquely solvable we repair from cheapest to most
- * expensive, per §2.4:
+ * expensive:
  *   1. re-roll the operators of the cages covering the cells where the two
  *      solutions disagree,
  *   2. re-roll every operator,
  *   3. re-partition the grid,
  *   4. start over from a new Latin square.
  *
- * Splitting a cage (also listed in §2.4) is deliberately not used: hard and
+ * Splitting a cage is deliberately not used: hard and
  * expert forbid single-cell cages outright, so the usual "peel off a freebie"
  * split would break a hard invariant. Re-rolling and re-partitioning converge
  * quickly enough that it is not needed.
@@ -62,11 +62,11 @@ export interface GeneratorBudget {
  * Defaults tuned by measurement, not guesswork:
  *
  *  - Partition diversity is what actually finds unique puzzles. Ambiguity is an
- *    inter-cage symmetry (§2.4), so it is a property of the *shape*: some
+ *    inter-cage symmetry, so it is a property of the *shape*: some
  *    partitions produce a unique puzzle for a quarter of their operator
  *    assignments, others for none at all. Hence few operator attempts per
  *    partition and many partitions.
- *  - `solveNodeLimit` is deliberately small. Per §3.3, a candidate that needs
+ *  - `solveNodeLimit` is deliberately small. A candidate that needs
  *    thousands of branches to verify is not worth waiting for — rejecting it
  *    and trying another is much cheaper than proving it unique.
  */

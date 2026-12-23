@@ -9,8 +9,7 @@ import { cageSatisfied, isConnected } from './cages';
  * one solution, and that solution has to be the one the file documents.
  *
  * The fixture originally shipped a hand-written cage layout that turned out to
- * admit four solutions (the row-swap symmetry `docs/KENKEN.md` §1.6 warns
- * about). Its cages were replaced with a machine-verified set over the same
+ * admit four solutions (a row-swap symmetry). Its cages were replaced with a machine-verified set over the same
  * documented solution grid.
  */
 describe('SAMPLE_PUZZLE', () => {
@@ -65,8 +64,8 @@ describe('SAMPLE_PUZZLE', () => {
 });
 
 /**
- * The worked example from `docs/KENKEN.md` §1.6, which the hint spec's worked
- * examples are computed against. The doc claims uniqueness from an exhaustive
+ * The worked 4x4 example, which the hint engine's worked
+ * examples are computed against. Its uniqueness comes from an exhaustive
  * enumeration of all 576 order-4 Latin squares; this checks the claim with our
  * own solver, so a typo in the transcription cannot go unnoticed.
  */
@@ -75,7 +74,7 @@ describe('DOC_PUZZLE', () => {
     expect(solvePuzzle(DOC_PUZZLE, 2)).toEqual([DOC_PUZZLE.solution]);
   });
 
-  it('matches the solution grid docs/KENKEN.md prints', () => {
+  it('matches the solution grid', () => {
     expect(DOC_PUZZLE.solution).toEqual([1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1]);
   });
 

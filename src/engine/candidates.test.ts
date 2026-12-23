@@ -169,11 +169,9 @@ describe('buildCandidateState: rule (B), peer elimination', () => {
 });
 
 describe('candidateSets', () => {
-  it('solves the docs/KENKEN.md fixture from rules (A)+(B) alone', () => {
+  it('solves the worked fixture from rules (A)+(B) alone', () => {
     // Worth pinning down: the fixture is tight enough that bookkeeping finishes
-    // it without a single named technique. docs/HINTS.md §4 describes some of
-    // its examples against a weaker, single-pass state; the fixpoint the spec
-    // actually calls for in §2 is this one.
+    // it without a single named technique.
     const book = candidateSets(DOC_PUZZLE, empty(4));
     expect(book.map((c) => (c.length === 1 ? c[0] : 0))).toEqual(DOC_PUZZLE.solution);
   });

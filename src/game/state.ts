@@ -56,7 +56,7 @@ function afterEdit(verdict: Verdict, cell: CellIndex): Verdict {
   return verdict.includes(cell) ? verdict.filter((c) => c !== cell) : verdict;
 }
 
-/** How many applied-hint signatures `recentHints` remembers. See §6.3. */
+/** How many applied-hint signatures `recentHints` remembers. */
 export const RECENT_HINT_LIMIT = 3;
 
 /** Coarse game status. `'solved'` once the grid matches the puzzle's solution. */
@@ -118,7 +118,7 @@ interface HistorySnapshot {
    * Set when the edit separating this snapshot from the live state was an
    * `APPLY_HINT`. On a `past` entry that edit runs forwards, on a `future`
    * entry it runs backwards; either way it lets `UNDO`/`REDO` keep
-   * `recentHints` in step with what is actually on the board (§7.3).
+   * `recentHints` in step with what is actually on the board.
    */
   hintSignature?: string;
 }
@@ -328,8 +328,7 @@ export function hasProgress(state: GameState): boolean {
  * The highlight a hint phase asks the board to draw, or `undefined` for none.
  *
  * A `mistake` message carries cells but no highlight of its own, so one is
- * synthesised here: focus the offending cells and dim everything else, exactly
- * as §8.2 specifies.
+ * synthesised here: focus the offending cells and dim everything else.
  */
 export function hintHighlight(phase: HintPhase): HintHighlight | undefined {
   if (phase.kind === 'shown') return phase.hint.highlight;

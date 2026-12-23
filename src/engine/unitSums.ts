@@ -5,7 +5,7 @@
  * once, so it always totals `T = N(N+1)/2` (3x3 -> 6, 4x4 -> 10, ... 9x9 -> 45).
  * If you know what every cell of a unit contributes except one, you know that
  * one. That is the whole idea, and it is the deduction the existing solver
- * cannot make by propagation — see `docs/HINTS.md` §3.1.
+ * cannot make by propagation.
  *
  * The KenKen-specific wrinkle, which the Killer-Sudoku literature glosses over
  * because there every cage is additive: **a cage's target is not its sum**

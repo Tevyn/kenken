@@ -134,8 +134,8 @@ describe('findInnies', () => {
 });
 
 describe('findOuties', () => {
-  it('reproduces the worked example from docs/HINTS.md §4', () => {
-    // Column 2 of the docs/KENKEN.md fixture holds the 8x cage (sum 6) plus the
+  it('reproduces the worked example', () => {
+    // Column 2 of the fixture holds the 8x cage (sum 6) plus the
     // two column-2 cells of the 6x cage. 10 - 6 = 4 for that part, and the 6x
     // cage totals 6, so its cell outside the column is 6 - 4 = 2.
     const found = findOuties(state(DOC_PUZZLE));

@@ -6,8 +6,7 @@
  * These are deliberately owned by the integration layer rather than by the
  * engine's own unit tests: the UI offers every combination of size 3..9 and
  * all four difficulties, so all 28 combinations must work, even though the
- * research reference (docs/KENKEN.md section 4.2) only specifies generator
- * parameters for some of them.
+ * generator parameters were first worked out for only some of them.
  */
 import { describe, it, expect } from 'vitest';
 import {

@@ -261,7 +261,7 @@ export function assignCageOps(
 
 /**
  * Does a fully-filled cage's arithmetic work out?
- * See `docs/ENGINE_API.md` ("Semantics of cage arithmetic") for the rules.
+ * `-` and `/` take exactly two cells, in either order.
  */
 export function cageSatisfied(cage: Cage, values: readonly number[]): boolean {
   if (values.length !== cage.cells.length) return false;

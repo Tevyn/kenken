@@ -42,7 +42,7 @@ function tiled(size: number, cages: Array<[number[], Op, number]>): Puzzle {
   };
 }
 
-/** Run one detector on its own, per the §9.1 contract. */
+/** Run one detector on its own. */
 function detect(
   id: TechniqueId,
   puzzle: Puzzle,
@@ -61,7 +61,7 @@ const withValues = (size: number, entries: Record<number, number>): Grid => {
 };
 
 /**
- * Apply a hint the way `docs/HINTS.md` §7.2 says the reducer will: a placement
+ * Apply a hint the way the reducer does: a placement
  * writes values and tidies peer marks, an elimination fills bare marks from
  * `visible` first so the player can see what was crossed off.
  */
@@ -249,7 +249,7 @@ describe('technique registry', () => {
     expect(ranks).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 100, 110, 120]);
   });
 
-  it('has a rank for every technique the spec names, including deferred ones', () => {
+  it('has a rank for every named technique, including deferred ones', () => {
     expect(TECHNIQUE_RANK['unit-sum-bound']).toBe(90);
     expect(TECHNIQUE_RANK['line-locks-cage']).toBe(100);
     expect(TECHNIQUE_RANK['x-wing']).toBe(140);
@@ -393,7 +393,7 @@ describe('detector: naked-single', () => {
     expect(hint?.highlight).toMatchObject({ focus: [0], support: [1, 2, 3], rows: [0], cols: [0] });
   });
 
-  it('points at both when it takes both — the worked example from §4', () => {
+  it('points at both when it takes both', () => {
     const hint = detect('naked-single', DOC_PUZZLE, withValues(4, { 4: 3 })).find(
       (h) => h.highlight.focus[0] === 0,
     );
@@ -451,7 +451,7 @@ describe('detector: unit-sum-innie', () => {
 });
 
 describe('detector: unit-sum-outie', () => {
-  it('reproduces the worked example from docs/HINTS.md §4', () => {
+  it('reproduces the worked example', () => {
     const hint = detect('unit-sum-outie', DOC_PUZZLE).find((h) => h.highlight.focus[0] === 14);
     expect(hint?.text).toBe('This cell has to be 2');
     expect(hint?.secondary).toBe('Column total (outie)');
@@ -466,7 +466,7 @@ describe('detector: unit-sum-outie', () => {
 });
 
 describe('detector: cage-locks-line', () => {
-  it('reproduces the worked example from docs/HINTS.md §4', () => {
+  it('reproduces the worked example', () => {
     const hints = detect('cage-locks-line', NARROWED_CAGE);
     expect(hints).toHaveLength(1);
     expect(hints[0].text).toBe('3 and 4 cannot go anywhere else in row 1');
@@ -553,7 +553,7 @@ describe('findHint: ladder ordering', () => {
   });
 });
 
-describe('findHint: selection among equals (§6.2)', () => {
+describe('findHint: selection among equals', () => {
   it('prefers a placement to an elimination', () => {
     // Rank 30 offers both here: the 2x cage has one arrangement, the 7+ cage
     // one digit set. Writing digits beats crossing them off.
@@ -580,7 +580,7 @@ describe('findHint: selection among equals (§6.2)', () => {
   });
 });
 
-describe('findHint: the recent ring buffer (§6.3)', () => {
+describe('findHint: the recent ring buffer', () => {
   it('builds a signature from technique, focus and digits', () => {
     expect(hintSignature('naked-single', [5], [3])).toBe('naked-single|5|3');
     expect(hintSignature('cage-locks-line', [1, 0], [4, 3])).toBe('cage-locks-line|0,1|3,4');
@@ -615,7 +615,7 @@ describe('findHint: the recent ring buffer (§6.3)', () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* findHint: degenerate cases (§8)                                      */
+/* findHint: degenerate cases                                           */
 /* ------------------------------------------------------------------ */
 
 describe('findHint: degenerate cases', () => {
@@ -791,7 +791,7 @@ describe('checkCorrectness', () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* The book / visible split (§2)                                        */
+/* The book / visible split                                             */
 /* ------------------------------------------------------------------ */
 
 describe('marks: trusted when right, reported when wrong', () => {
@@ -962,7 +962,7 @@ describe('progress: applying hints drives the grid to the solution', () => {
 
   it('gets every easy puzzle all the way home, at every size', () => {
     // The Tier 1 ladder is meant to cover easy play completely. Anything less
-    // and the scope cut in §10 was the wrong one.
+    // and the choice of which techniques to build was the wrong one.
     for (const size of [3, 4, 5, 6, 7]) {
       for (let s = 0; s < 6; s++) {
         const puzzle = generatePuzzle({ size, difficulty: 'easy', seed: `easy-${size}-${s}` });
@@ -985,7 +985,7 @@ describe('progress: applying hints drives the grid to the solution', () => {
         }
       }
     }
-    // Not a tight bound — `stuck` is honest, not a bug (§8.3). It is here so a
+    // Not a tight bound — `stuck` is honest, not a bug. It is here so a
     // regression that made the ladder stop working would be visible.
     expect(outcomes.solved).toBeGreaterThan(outcomes.stuck * 4);
   });

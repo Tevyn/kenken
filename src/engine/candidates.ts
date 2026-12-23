@@ -19,7 +19,7 @@
  *  - It stops at rules (A) and (B). Hidden singles (solver rule C) and locked
  *    candidates (rules D1/D2) are deliberately left undone, because the hint
  *    engine wants to *report* those as techniques rather than silently fold
- *    them into the baseline. See `docs/HINTS.md` §2.
+ *    them into the baseline.
  *
  * Everything here is sound. Pencil marks only ever reach it through
  * `restrict`, and the hint engine passes a cell's marks there only once it has
@@ -382,7 +382,7 @@ export function candidateSets(puzzle: Puzzle, values: Grid): number[][] {
 }
 
 /**
- * What the player can plausibly see, per `docs/HINTS.md` §2: their own pencil
+ * What the player can plausibly see: their own pencil
  * marks where they have written any, otherwise the digits not yet filled in
  * the cell's row or column. A filled cell shows its own digit.
  *

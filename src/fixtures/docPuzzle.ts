@@ -1,8 +1,8 @@
 import type { Puzzle } from '../engine/types';
 
 /**
- * The worked 4x4 example from `docs/KENKEN.md` §1.6, and the fixture the hint
- * spec's worked examples in `docs/HINTS.md` §4 are computed against.
+ * A worked 4x4 example, verified unique by exhaustive enumeration, and the
+ * fixture the hint engine's worked examples are computed against.
  *
  * Its uniqueness was established by exhaustive enumeration of all 576 order-4
  * Latin squares; `docPuzzle.test.ts` re-checks it with the engine's own solver.
@@ -13,7 +13,7 @@ import type { Puzzle } from '../engine/types';
  *   2 1 4 3
  *   4 3 2 1
  *
- * Cages, using the letters `docs/KENKEN.md` gives them:
+ * Cages, lettered:
  *   E 3÷ (0,4)   A 8× (1,5)   D 7+ (2,3)    B 3− (6,10)
  *   G 8× (8,12)  C 6× (9,13,14)  F 1− (7,11)  H =1 (15)
  *

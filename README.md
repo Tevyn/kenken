@@ -29,9 +29,6 @@ Cage arithmetic:
 A digit **may** repeat within a cage, as long as it does not repeat within a
 row or column.
 
-See [`docs/KENKEN.md`](docs/KENKEN.md) for the full research reference on
-rules, generation, solving, and difficulty rating.
-
 ## Running it
 
 ```bash
@@ -99,10 +96,7 @@ src/
 android/      Capacitor's native Android project.
 store/        Google Play listing copy, icon, feature graphic, screenshots.
 docs/
-  KENKEN.md      Research reference: rules, generation, solving, difficulty.
-  HINTS.md       The hint ladder: techniques, ranking, wording.
-  ENGINE_API.md  The engine's public API contract.
-  ANDROID.md     Building, signing and publishing the Android app.
+  ANDROID.md  Building, signing and publishing the Android app.
 ```
 
 The engine is deterministic: a puzzle is fully reproducible from its `seed`,
