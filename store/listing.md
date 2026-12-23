@@ -105,8 +105,11 @@ is gained for a launch. You can add younger groups later.
 
 ---
 
-## Release notes, version 1.0.1
+## Release notes, version 1.1.0
 
 ```
-Welcome to Cagey! Endless number puzzles from 3×3 to 9×9, in four difficulty levels, all playable offline.
+• A warmer dark mode
+• Roomier menus that are easier to use on phones
+• Auto-clear notes now also removes notes that no longer fit the cage's math
+• Small layout fixes
 ```
