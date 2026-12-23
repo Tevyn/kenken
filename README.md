@@ -77,8 +77,9 @@ or a tap outside it) leaves the puzzle you are on alone.
 - The row above the keypad holds undo, redo, erase, pencil-mark mode, and the
   hint button. `H` asks for a hint: the first press explains a step, the second
   applies it, and `Escape` dismisses it.
-- **Auto-clear marks**, on by default, erases a cell's pencil marks from its
-  row and column peers as soon as a matching digit is entered. Switch it on or
+- **Auto-clear notes**, on by default, tidies pencil marks as soon as a digit is
+  entered: that digit goes from the rest of its row and column, and the rest of
+  its cage loses any digit that no remaining combination allows. Switch it on or
   off under the gear icon in the header; your choice is remembered between
   sessions.
 

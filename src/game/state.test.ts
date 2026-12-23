@@ -188,6 +188,35 @@ describe('auto-clearing pencil marks', () => {
     expect(state.marks[10]).toEqual([3]); // unrelated cell: untouched
   });
 
+  // Cage 3 is cells 6 and 10, 5+. Cage 4 is the bent cells 9, 12 and 13, 11+.
+  it('strips cage-mate notes that no combination with the entered digit allows', () => {
+    const start = withMarks(fresh(), { 10: [1, 2, 3], 8: [2, 3] });
+    const state = enter(start, 6, 4);
+    expect(state.marks[10]).toEqual([1]); // 4 + 1 is the only way left to make 5
+    expect(state.marks[8]).toEqual([2, 3]); // another cage, and no shared line
+    expect(gameReducer(state, { type: 'UNDO' }).marks).toEqual(start.marks);
+  });
+
+  it('keeps a cage-mate note for the entered digit where the cage may repeat it', () => {
+    const state = enter(withMarks(fresh(), { 12: [3, 4], 13: [3, 4] }), 9, 4);
+    expect(state.marks[12]).toEqual([4]); // 4 + 4 + 3, off the entry's row and column
+    expect(state.marks[13]).toEqual([3]);
+  });
+
+  it('leaves cage notes alone when the entered digit fits no combination', () => {
+    const state = enter(withMarks(fresh(), { 0: [1, 2, 4] }), 5, 3); // 3 is no factor of 2
+    expect(state.marks[0]).toEqual([1, 2, 4]);
+  });
+
+  it('leaves cage notes alone while off, then sweeps them when switched on', () => {
+    const stale = enter(turn(withMarks(fresh(), { 10: [1, 2, 3] }), false), 6, 4);
+    expect(stale.marks[10]).toEqual([1, 2, 3]);
+
+    const swept = turn(stale, true);
+    expect(swept.marks[10]).toEqual([1]);
+    expect(gameReducer(swept, { type: 'UNDO' }).marks).toEqual(stale.marks);
+  });
+
   it('undoes the entry and every mark it stripped in a single step', () => {
     const start = withPeerMarks(fresh());
     const after = enter(start, 5, 3);
@@ -711,6 +740,12 @@ describe('APPLY_HINT (place)', () => {
     expect(state.marks[6]).toEqual([4]); // column peer
     expect(state.marks[5]).toEqual([2]); // neither: untouched
     expect(state.hint).toEqual({ kind: 'idle' });
+  });
+
+  it('tidies cage-mate notes the placed digit rules out', () => {
+    const hint = fakeHint({ apply: { kind: 'place', cells: [{ cell: 6, value: 4 }] } });
+    const start = withMarks(fresh(), { 10: [1, 2, 3] });
+    expect(applied(shown(start, hint), hint).marks[10]).toEqual([1]);
   });
 
   it('places every cell of a multi-cell hint and recomputes status', () => {

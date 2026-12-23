@@ -72,6 +72,27 @@ export function cageCombinations(
 }
 
 /**
+ * The digits each cell of `cage` can still hold given what is already entered
+ * *in the cage*, position-aligned with `cage.cells`. Repeats within a bent cage
+ * are handled by the enumeration, so an entered digit can stay available to a
+ * cage-mate that shares no line with it.
+ *
+ * `null` when there is nothing to conclude: no combination fits the entered
+ * digits (one of them is wrong), or the cage has too many to enumerate.
+ */
+export function cageCandidates(
+  values: Grid,
+  cage: Cage,
+  size: number,
+): ReadonlySet<number>[] | null {
+  const fitting = (enumerateCageCombos(cage, size) ?? []).filter((combo) =>
+    combo.every((digit, k) => values[cage.cells[k]] == null || values[cage.cells[k]] === digit),
+  );
+  if (fitting.length === 0) return null;
+  return cage.cells.map((_, k) => new Set(fitting.map((combo) => combo[k])));
+}
+
+/**
  * The digits a cell may hold given only the filled cells in its row and column.
  * A filled cell is pinned to its own value (right or wrong); an empty one keeps
  * every digit not already used by a filled peer.

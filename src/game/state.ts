@@ -1,3 +1,4 @@
+import { cageCandidates } from '../engine/combinations';
 import type {
   CorrectnessReport,
   Hint,
@@ -92,8 +93,9 @@ export interface GameState {
   /** Ring buffer of the last `RECENT_HINT_LIMIT` applied hint signatures. */
   recentHints: string[];
   /**
-   * Whether entering a value also strips that digit from the pencil marks of
-   * the cell's row and column peers. This is a preference rather than board
+   * Whether entering a value also strips the pencil marks it rules out: that
+   * digit from the cell's row and column peers, and from its cage-mates any
+   * digit no remaining combination allows. This is a preference rather than board
    * state, so like `selected` and `mode` it deliberately stays out of
    * `HistorySnapshot`: undoing a sweep brings the marks back while the setting
    * itself remains on.
@@ -250,10 +252,8 @@ function peersOf(cell: CellIndex, size: number): CellIndex[] {
 
 /**
  * Drop `value` from the pencil marks of `cell`'s row and column peers, and
- * report whether anything was actually there to drop. Cages are left alone on
- * purpose: a digit may legally repeat inside a cage, so only the line
- * constraints justify erasing a player's mark. `marks` must already be a copy;
- * the entries themselves are replaced rather than mutated.
+ * report whether anything was actually there to drop. `marks` must already be a
+ * copy; the entries themselves are replaced rather than mutated.
  */
 function clearPeerMarks(marks: Marks, cell: CellIndex, value: number, size: number): boolean {
   let cleared = false;
@@ -264,6 +264,43 @@ function clearPeerMarks(marks: Marks, cell: CellIndex, value: number, size: numb
     }
   }
   return cleared;
+}
+
+/**
+ * Drop from the pencil marks of `cell`'s cage-mates every digit that no
+ * combination fitting the cage's entered digits allows, and report whether
+ * anything was there to drop. The entered digit itself is not special: it may
+ * legally repeat inside a bent cage, so it goes only where the combinations say
+ * so. Other marks are never evidence, since one wrong note would then erase good
+ * ones. Same copy contract as `clearPeerMarks`.
+ */
+function clearCageMarks(puzzle: Puzzle, values: Grid, marks: Marks, cell: CellIndex): boolean {
+  const cage = puzzle.cages.find((c) => c.cells.includes(cell));
+  if (!cage || cage.cells.every((mate) => marks[mate].length === 0)) return false;
+  const candidates = cageCandidates(values, cage, puzzle.size);
+  if (!candidates) return false;
+
+  let cleared = false;
+  cage.cells.forEach((mate, k) => {
+    const kept = marks[mate].filter((d) => candidates[k].has(d));
+    if (kept.length === marks[mate].length) return;
+    marks[mate] = kept;
+    cleared = true;
+  });
+  return cleared;
+}
+
+/** Everything the digit entered at `cell` rules out, along its lines and in its cage. */
+function clearRuledOutMarks(
+  puzzle: Puzzle,
+  values: Grid,
+  marks: Marks,
+  cell: CellIndex,
+  value: number,
+): boolean {
+  const clearedPeers = clearPeerMarks(marks, cell, value, puzzle.size);
+  const clearedCage = clearCageMarks(puzzle, values, marks, cell);
+  return clearedPeers || clearedCage;
 }
 
 /**
@@ -395,8 +432,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         const marks = state.marks.slice();
         marks[selected] = [];
         // Same `pushHistory` step as the value itself, so one undo takes back
-        // the entry and the peer cleanup together.
-        if (state.autoClearMarks) clearPeerMarks(marks, selected, value, state.puzzle.size);
+        // the entry and the note cleanup together.
+        if (state.autoClearMarks) clearRuledOutMarks(state.puzzle, values, marks, selected, value);
         const status: Status = isGridSolved(state.puzzle, values) ? 'solved' : 'playing';
         return { ...state, ...history, ...judged, values, marks, status, hint: IDLE_HINT };
       }
@@ -451,7 +488,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       for (let cell = 0; cell < state.values.length; cell++) {
         const value = state.values[cell];
         if (value == null) continue;
-        if (clearPeerMarks(marks, cell, value, state.puzzle.size)) cleared = true;
+        if (clearRuledOutMarks(state.puzzle, state.values, marks, cell, value)) cleared = true;
       }
       // A sweep with nothing to clean must not leave a dead undo entry behind.
       if (!cleared) return { ...state, autoClearMarks: true };
@@ -572,7 +609,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     /*
      * Everything the hint writes — values, the placed cells' own marks, and the
-     * peer mark cleanup a player would do by hand — happens against one
+     * mark cleanup a player would do by hand — happens against one
      * `pushHistory`, so the whole hint is a single undo step no matter how many
      * cells it touches.
      */
@@ -583,7 +620,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const recentHints = signature
         ? pushSignature(state.recentHints, signature)
         : state.recentHints;
-      const size = state.puzzle.size;
 
       if (apply.kind === 'place') {
         const values = state.values.slice();
@@ -594,7 +630,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         }
         // Never gated on `autoClearMarks`: a hint teaches the bookkeeping that
         // goes with a placement whether or not the player has it automated.
-        for (const { cell, value } of apply.cells) clearPeerMarks(marks, cell, value, size);
+        for (const { cell, value } of apply.cells) {
+          clearRuledOutMarks(state.puzzle, values, marks, cell, value);
+        }
         const status: Status = isGridSolved(state.puzzle, values) ? 'solved' : 'playing';
         return {
           ...state,
